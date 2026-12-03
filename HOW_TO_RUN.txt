@@ -1,0 +1,18 @@
+WEVE - Western Engineering Virtual Explorer (SE 3351, Group 7)
+Campus world with ACEB, SEB and TEB
+
+Needs: Luanti 5.x (tested on 5.17) with Minetest Game installed
+(Luanti > Content > Browse online content > "Minetest Game").
+
+1. Unzip. Copy the WEVE_Campus_World folder into Luanti's worlds folder:
+   - Windows (installed): %APPDATA%\Minetest\worlds  (or %APPDATA%\Luanti\worlds)
+   - Windows (portable zip): <Luanti folder>\worlds
+   - macOS: ~/Library/Application Support/minetest/worlds
+2. Start Luanti, choose WEVE_Campus_World on the Start Game tab and press Play.
+   The weve_campus mod is inside the world (worldmods), so nothing else needs installing.
+3. In the game:
+   /weve             choose a building
+   /teb_tp, /seb_tp, /aceb_tp   go to a building's main entrance
+   /teb_go           TEB points of interest
+   /weve_changes     Sprint 1 check spots in TEB; /weve_goto <number or room>, e.g. /weve_goto 241
+   F1 hides the HUD, F2 hides chat.

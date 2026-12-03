@@ -1,0 +1,18 @@
+# Leave out the non-public areas (Task 1 scope): ACEB's basement electrical rooms, penthouse and equipment yard.
+weve_campus.aceb_public_only (ACEB: public areas only) bool true
+
+# Leave out the non-public areas (Task 1 scope): SEB's basement service floor.
+weve_campus.seb_public_only (SEB: public areas only) bool true
+
+# Leave out the non-public areas (Task 1 scope): TEB's basement plant rooms and mechanical penthouse.
+weve_campus.teb_public_only (TEB: public areas only) bool true
+
+# Build each building automatically the first time a player joins.
+weve_campus.aceb_autobuild (ACEB: build on first join) bool true
+weve_campus.seb_autobuild (SEB: build on first join) bool true
+weve_campus.teb_autobuild (TEB: build on first join) bool true
+
+# Testing: build at a fixed position (x,y,z) when the server starts. Leave empty for normal play.
+weve_campus.aceb_build_at (ACEB: test build position) string
+weve_campus.seb_build_at (SEB: test build position) string
+weve_campus.teb_build_at (TEB: test build position) string
