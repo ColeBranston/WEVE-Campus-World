@@ -21,8 +21,10 @@ Needs Luanti 5.x (tested on 5.17) with **Minetest Game** installed.
 |---|---|
 | `/weve` | Building selector |
 | `/aceb_tp`, `/seb_tp`, `/teb_tp` | Go to a building's main entrance |
-| `/teb_go` | TEB points of interest |
+| `/aceb_go`, `/seb_go`, `/teb_go` | Points of interest in each building: Go to jump to one, Read to read it |
 | `/weve_changes` | Sprint 1 check spots in TEB |
 | `/weve_goto <number or room>` | Jump to a check spot or room, e.g. `/weve_goto 241` |
 
-F1 hides the HUD, F2 hides chat.
+The line at the top left shows the building and floor you're on and the nearest point of interest, in all three buildings. F1 hides the HUD, F2 hides chat.
+
+Seats (desks and chairs) are only in classrooms.

@@ -379,51 +379,14 @@ core.register_chatcommand("teb_poi_reload", {
 	end,
 })
 
--- "You are here" readout (FR-07)
-local huds = {}
-local hud_timer = 0
-core.register_globalstep(function(dtime)
-	hud_timer = hud_timer + dtime
-	if hud_timer < 0.5 then return end
-	hud_timer = 0
-	for _, player in ipairs(core.get_connected_players()) do
-		local text = ""
-		local o = origin_cache
-		if o then
-			local pos = player:get_pos()
-			local cx = math.floor(pos.x + 0.5) - o.x
-			local cz = o.z - math.floor(pos.z + 0.5)
-			local ry = math.floor(pos.y + 0.5) - o.y
-			local lv = math.floor((ry - 1) / STOREY) + 2
-			if lv >= 1 and lv <= #D.levels and cell(lv, cx, cz) ~= " " then
-				text = "Thompson Engineering Building  |  " .. D.levels[lv].name
-				local best, bd
-				for id, pp in pairs(placed_cache) do
-					if pp.level == lv then
-						local d = vector.distance(pos, pp.node)
-						if d < 14 and (not bd or d < bd) then best, bd = id, d end
-					end
-				end
-				local bp = best and POI.get(best)
-				if bp then text = text .. "  |  Near: " .. bp.title end
-			elseif cx >= -12 and cx < D.width + 12 and cz >= -12 and cz < D.depth + 12 and ry > -3 and ry < 40 then
-				text = "Outside the Thompson Engineering Building  |  /teb_go for points of interest, /weve for buildings"
-			end
-		end
-		local name = player:get_player_name()
-		local h = huds[name]
-		if not h then
-			if text ~= "" then
-				huds[name] = {id = player:hud_add({type = "text", hud_elem_type = "text",
-					position = {x = 0.01, y = 0.02}, alignment = {x = 1, y = 1}, number = 0xFFFFFF, text = text}), text = text}
-			end
-		elseif h.text ~= text then
-			player:hud_change(h.id, "text", text)
-			h.text = text
-		end
-	end
-end)
-core.register_on_leaveplayer(function(player) huds[player:get_player_name()] = nil end)
+-- "You are here" readout (FR-07): drawn by the campus HUD in weve.lua, which asks each building where the
+-- player is, so moving between TEB and the other buildings always shows the right name (WEVE-111).
+local hud_locate, hud_outside = weve.make_locator({
+	title = "Thompson Engineering Building", D = D, cell = cell, storey = STOREY, go = "teb_go",
+	get_origin = function() return origin_cache end,
+	pois = function() return placed_cache end,
+	poi_title = function(id) local p = POI.get(id); return p and p.title end,
+})
 
 ----------------------------------------------------------------------------
 -- Builder
@@ -993,6 +956,7 @@ weve.register({
 	offset = {x = -9, z = -114}, covers = covers,
 	get_origin = function() return core.deserialize(storage:get_string("origin")) end,
 	tp = teleport_front,
+	locate = hud_locate, outside = hud_outside,
 })
 
 -- seats only in classrooms (WEVE-108): clear any desk or couch a world kept from an older build

@@ -13,6 +13,6 @@ Needs: Luanti 5.x (tested on 5.17) with Minetest Game installed
 3. In the game:
    /weve             choose a building
    /teb_tp, /seb_tp, /aceb_tp   go to a building's main entrance
-   /teb_go           TEB points of interest
+   /aceb_go, /seb_go, /teb_go   points of interest in each building (Go to jump, Read to read)
    /weve_changes     Sprint 1 check spots in TEB; /weve_goto <number or room>, e.g. /weve_goto 241
    F1 hides the HUD, F2 hides chat.

@@ -208,8 +208,20 @@ end
 local function covers(o, x, z) return FOOT[(o.z - z) * 4096 + (x - o.x)] == true end
 local function in_rect(r, cx, cz) return cx >= r[1] and cx <= r[3] and cz >= r[2] and cz <= r[4] end
 
+----------------------------------------------------------------------------
+-- Points of interest (WEVE-112) and the "you are here" HUD (WEVE-111)
+----------------------------------------------------------------------------
+local function get_origin() return core.deserialize(storage:get_string("origin")) end
+local POIS = dofile(MP .. "/weve_poi.lua")({
+	id = "aceb", title = "Amit Chakma Engineering Building", MOD = MOD, PREFIX = PREFIX, MP = MP, D = D,
+	cell = cell, level_base = level_base, storage = storage, get_origin = get_origin, sounds = metal_sounds,
+})
+local hud_locate, hud_outside = weve.make_locator({
+	title = "Amit Chakma Engineering Building", D = D, cell = cell, storey = STOREY, go = "aceb_go", get_origin = get_origin,
+	pois = POIS.placed, poi_title = function(id) local p = POIS.get(id); return p and p.title end,
+})
 -- seats only in classrooms (WEVE-108): clear any desk or couch a world kept from an older build
-F.register_seat_cleanup(D, level_base, function() return core.deserialize(storage:get_string("origin")) end)
+F.register_seat_cleanup(D, level_base, get_origin)
 
 ----------------------------------------------------------------------------
 -- Builder
@@ -568,6 +580,7 @@ local function do_build(origin, minp, maxp)
 	local front_pos = {x = ox + FRONT.cx, y = oy + 1, z = oz - FRONT.cz}
 	storage:set_string("origin", core.serialize(origin))
 	storage:set_string("front", core.serialize(front_pos))
+	POIS.place_all(true)   -- the build cleared the site: stand the information points up again
 	core.log("action", ("[%s] built at %s in %.1f s"):format(MOD, core.pos_to_string(origin),
 		(core.get_us_time() - t0) / 1e6))
 	return front_pos
@@ -685,6 +698,7 @@ weve.register({
 	offset = {x = 0, z = 0}, covers = covers,
 	get_origin = function() return core.deserialize(storage:get_string("origin")) end,
 	tp = teleport_front,
+	locate = hud_locate, outside = hud_outside,
 })
 
 core.register_on_joinplayer(function(player)

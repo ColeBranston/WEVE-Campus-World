@@ -103,4 +103,93 @@ core.register_on_joinplayer(function(player)
 	end)
 end)
 
+----------------------------------------------------------------------------
+-- "You are here" readout for the whole campus (FR-07, WEVE-111).
+-- One HUD line per player, shared by every building: each building's register() def can give
+-- locate(pos) -> text when pos is inside it, and outside(pos) -> text when pos is just outside it.
+-- Inside wins over outside, so walking from one building into the next (ACEB-SEB corridors, the
+-- TA.235 bridge) switches the name straight away instead of keeping the building you came from.
+----------------------------------------------------------------------------
+
+-- Builds locate/outside for a building. o: title, D (plan data), cell(lv, cx, cz) (" " = not built),
+-- storey, get_origin(), go (chat command for its points of interest), pois() -> {id = {node, level}},
+-- poi_title(id) -> title or nil.
+function weve.make_locator(o)
+	local function plan(pos)
+		local org = o.get_origin()
+		if not org then return end
+		local cx = math.floor(pos.x + 0.5) - org.x
+		local cz = org.z - math.floor(pos.z + 0.5)
+		local ry = math.floor(pos.y + 0.5) - org.y
+		return cx, cz, ry, math.floor((ry - 1) / o.storey) + 2
+	end
+	local function locate(pos)
+		local cx, cz, _, lv = plan(pos)
+		if not cx or lv < 1 or lv > #o.D.levels or o.cell(lv, cx, cz) == " " then return end
+		local text = o.title .. "  |  " .. o.D.levels[lv].name
+		local best, bd
+		for id, pp in pairs(o.pois and o.pois() or {}) do
+			if pp.level == lv then
+				local d = vector.distance(pos, pp.node)
+				if d < 14 and (not bd or d < bd) then best, bd = id, d end
+			end
+		end
+		local title = best and o.poi_title(best)
+		if title then text = text .. "  |  Near: " .. title end
+		return text
+	end
+	-- within 12 blocks of the ground floor's walls: the text, and how far away the building is
+	local function outside(pos)
+		local cx, cz, ry = plan(pos)
+		if not cx or ry <= -3 or ry >= 40 then return end
+		for r = 0, 12 do
+			for dz = -r, r do
+				for dx = -r, r do
+					if math.max(math.abs(dx), math.abs(dz)) == r and o.cell(2, cx + dx, cz + dz) ~= " " then
+						return "Outside the " .. o.title .. "  |  /" .. o.go .. " for points of interest, /weve for buildings", r
+					end
+				end
+			end
+		end
+	end
+	return locate, outside
+end
+
+-- HUD text for a position: the building it is in, or else the nearest building it is just outside of.
+function weve.where(pos)
+	for _, b in ipairs(weve.buildings) do
+		local t = b.locate and b.locate(pos)
+		if t then return t end
+	end
+	local best, bd = "", nil
+	for _, b in ipairs(weve.buildings) do
+		local t, d = nil, nil
+		if b.outside then t, d = b.outside(pos) end
+		if t and (not bd or d < bd) then best, bd = t, d end
+	end
+	return best
+end
+
+local huds, hud_timer = {}, 0
+core.register_globalstep(function(dtime)
+	hud_timer = hud_timer + dtime
+	if hud_timer < 0.5 then return end
+	hud_timer = 0
+	for _, player in ipairs(core.get_connected_players()) do
+		local text = weve.where(player:get_pos())
+		local name = player:get_player_name()
+		local h = huds[name]
+		if not h then
+			if text ~= "" then
+				huds[name] = {id = player:hud_add({type = "text", hud_elem_type = "text",
+					position = {x = 0.01, y = 0.02}, alignment = {x = 1, y = 1}, number = 0xFFFFFF, text = text}), text = text}
+			end
+		elseif h.text ~= text then
+			player:hud_change(h.id, "text", text)
+			h.text = text
+		end
+	end
+end)
+core.register_on_leaveplayer(function(player) huds[player:get_player_name()] = nil end)
+
 return weve
