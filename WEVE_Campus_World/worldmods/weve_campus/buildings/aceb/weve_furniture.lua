@@ -297,6 +297,33 @@ return function(PREFIX, sounds)
 		return opened, filled
 	end
 
+	-- Seats belong in classrooms only (WEVE-108). The furniture lists no longer have the desks and couches that
+	-- stood in corridors, lobbies and odd corners, but a world built before that still has them. This removes
+	-- every desk or couch of this building that is not on its furniture list, once per map block, so existing
+	-- worlds are cleaned without a rebuild. Call it after F.open_rooms(D), which settles the list.
+	-- get_origin() returns the building's origin, or nil while it has not been built.
+	function F.register_seat_cleanup(D, level_base, get_origin)
+		local keep = {}
+		for _, f in ipairs(D.furniture or {}) do keep[f[1] .. ":" .. f[2] .. ":" .. f[3]] = f[4] end
+		local seat_y = {}
+		for lv = 1, #D.levels do seat_y[level_base(lv) + 1] = lv end
+		core.register_lbm({
+			name = n("seats_in_classrooms_only"),
+			label = "Remove seats outside classrooms (WEVE-108)",
+			nodenames = {n("desk"), n("couch")},
+			run_at_every_load = false,
+			action = function(pos, node)
+				local o = get_origin()
+				if not o then return end
+				local cx, cz = pos.x - o.x, o.z - pos.z
+				local lv = seat_y[pos.y - o.y]
+				if not lv or cx < 0 or cz < 0 or cx >= D.width or cz >= D.depth then return end
+				local kind = node.name == n("desk") and "desk" or "couch"
+				if keep[lv .. ":" .. cx .. ":" .. cz] ~= kind then core.remove_node(pos) end
+			end,
+		})
+	end
+
 	-- handrails for a two-flight switchback: on the edge of each flight that faces the other flight
 	-- pos(l, c) -> cx, cz; flights a and b are bands of c; rise j = 1..3 per flight
 	function F.switchback_rails(s, pos, setc, getc, C, y0)

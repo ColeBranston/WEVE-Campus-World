@@ -208,6 +208,9 @@ end
 local function covers(o, x, z) return FOOT[(o.z - z) * 4096 + (x - o.x)] == true end
 local function in_rect(r, cx, cz) return cx >= r[1] and cx <= r[3] and cz >= r[2] and cz <= r[4] end
 
+-- seats only in classrooms (WEVE-108): clear any desk or couch a world kept from an older build
+F.register_seat_cleanup(D, level_base, function() return core.deserialize(storage:get_string("origin")) end)
+
 ----------------------------------------------------------------------------
 -- Builder
 ----------------------------------------------------------------------------

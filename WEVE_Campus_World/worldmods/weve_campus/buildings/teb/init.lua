@@ -995,6 +995,9 @@ weve.register({
 	tp = teleport_front,
 })
 
+-- seats only in classrooms (WEVE-108): clear any desk or couch a world kept from an older build
+F.register_seat_cleanup(D, level_base, function() return origin_cache end)
+
 
 ----------------------------------------------------------------------------
 -- Sprint review check spots: /weve_changes lists them, /weve_goto <n> teleports to one.
