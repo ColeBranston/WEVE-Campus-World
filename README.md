@@ -27,4 +27,4 @@ Needs Luanti 5.x (tested on 5.17) with **Minetest Game** installed.
 
 The line at the top left shows the building and floor you're on and the nearest point of interest, in all three buildings. F1 hides the HUD, F2 hides chat.
 
-Seats (desks and chairs) are only in classrooms.
+No desks or chairs stand in the hallways; they are in the classrooms. Lounge couches along corridor walls stay.

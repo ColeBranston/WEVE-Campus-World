@@ -29,7 +29,7 @@ Enable this one mod instead of the three. The result is the same campus:
 4. TEB rooms have room-number signs beside their doors. Stairwells in all three buildings are open from landing to landing, with a light over each landing (Sprint 1).
 5. Right-click elevator doors to pick a floor, and glass doors to open them.
 6. The line at the top left of the screen says which building and floor you are on, and the nearest point of interest, in all three buildings. It switches as soon as you walk from one building into the next.
-7. Seats are only in classrooms. A world built before that change has its hallway desks and couches removed the first time each area loads; no rebuild is needed.
+7. No desks or chairs stand in the hallways. A world built before that change has its hallway desks removed the first time each area loads; no rebuild is needed. Lounge couches along corridor walls stay.
 
 **Public areas only** is on by default for each building. Turn it off in Settings → All Settings → Mods → weve_campus:
 

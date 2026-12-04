@@ -959,7 +959,7 @@ weve.register({
 	locate = hud_locate, outside = hud_outside,
 })
 
--- seats only in classrooms (WEVE-108): clear any desk or couch a world kept from an older build
+-- no chairs in hallways (WEVE-108): clear any hallway desk a world kept from an older build
 F.register_seat_cleanup(D, level_base, function() return origin_cache end)
 
 

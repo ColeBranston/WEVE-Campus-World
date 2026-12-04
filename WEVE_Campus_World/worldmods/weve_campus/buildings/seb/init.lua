@@ -188,7 +188,7 @@ local hud_locate, hud_outside = weve.make_locator({
 	title = "Spencer Engineering Building", D = D, cell = cell, storey = STOREY, go = "seb_go", get_origin = get_origin,
 	pois = POIS.placed, poi_title = function(id) local p = POIS.get(id); return p and p.title end,
 })
--- seats only in classrooms (WEVE-108): clear any desk or couch a world kept from an older build
+-- no chairs in hallways (WEVE-108): clear any hallway desk a world kept from an older build
 F.register_seat_cleanup(D, level_base, get_origin)
 
 ----------------------------------------------------------------------------

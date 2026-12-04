@@ -297,10 +297,12 @@ return function(PREFIX, sounds)
 		return opened, filled
 	end
 
-	-- Seats belong in classrooms only (WEVE-108). The furniture lists no longer have the desks and couches that
-	-- stood in corridors, lobbies and odd corners, but a world built before that still has them. This removes
-	-- every desk or couch of this building that is not on its furniture list, once per map block, so existing
-	-- worlds are cleaned without a rebuild. Call it after F.open_rooms(D), which settles the list.
+	-- No chairs in hallways (WEVE-108, WEVE-101). The furniture lists no longer have the desks (each with its
+	-- chair) that stood in corridors and in openings onto them; lounge couches along corridor walls stay. A world
+	-- built before that still has the hallway desks, so this removes every desk or couch of this building that is
+	-- not on its furniture list, once per map block, without a rebuild. Call it after F.open_rooms(D), which
+	-- settles the list. (The name is new so that it also runs in a world that loaded the first version of this
+	-- cleanup, which removed couches too; /aceb_build puts those couches back.)
 	-- get_origin() returns the building's origin, or nil while it has not been built.
 	function F.register_seat_cleanup(D, level_base, get_origin)
 		local keep = {}
@@ -308,8 +310,8 @@ return function(PREFIX, sounds)
 		local seat_y = {}
 		for lv = 1, #D.levels do seat_y[level_base(lv) + 1] = lv end
 		core.register_lbm({
-			name = n("seats_in_classrooms_only"),
-			label = "Remove seats outside classrooms (WEVE-108)",
+			name = n("hallway_desks_removed"),
+			label = "Remove desks and chairs standing in hallways (WEVE-108)",
 			nodenames = {n("desk"), n("couch")},
 			run_at_every_load = false,
 			action = function(pos, node)
