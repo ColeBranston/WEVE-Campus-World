@@ -19,7 +19,7 @@ local default_mod = core.get_modpath("default") ~= nil
 local STOREY = 6
 -- build revision: a world whose SEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough finishes and main entrance)
-local BUILD_REV = "3"
+local BUILD_REV = "4"
 local MARGIN = 12
 local NL = #D.levels
 
@@ -745,3 +745,18 @@ if fixed and fixed ~= "" then
 		end)
 	end
 end
+
+-- /weve_look <yaw> [pitch]: face a compass direction in degrees (0 = north/+Z, 90 = west, 180 = south, 270 = east).
+-- Used to line up the same in-game screenshots for ticket evidence.
+core.register_chatcommand("weve_look", {
+	params = "<yaw degrees> [pitch degrees]",
+	description = "Turn to face a direction (0 = north, 90 = west, 180 = south, 270 = east)",
+	func = function(name, param)
+		local yaw, pitch = param:match("^%s*(%-?[%d%.]+)%s*(%-?[%d%.]*)%s*$")
+		local p = core.get_player_by_name(name)
+		if not yaw or not p then return false, "Usage: /weve_look <yaw> [pitch]" end
+		p:set_look_horizontal(math.rad(tonumber(yaw)))
+		if pitch ~= "" then p:set_look_vertical(math.rad(tonumber(pitch))) end
+		return true
+	end,
+})

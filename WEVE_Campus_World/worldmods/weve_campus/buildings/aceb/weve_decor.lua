@@ -128,7 +128,9 @@ return function(PREFIX, sounds)
 					local fl = lv == 1 and "B" or tostring(lv - 1)
 					local nm = ("stairsign_%s_%s"):format(id, fl)
 					if not stair_sign[nm] then
-						local face = ("[combine:64x64:0,0=%s:0,32=%s"):format(T("ss_" .. id), T("sf_" .. fl))
+						-- a nodebox shows only the part of the texture inside its box, so the 64x64 plate sits in
+						-- the middle 60% of a 106x106 canvas (the box spans -0.3..0.3); a bare 64x64 came out cropped
+						local face = ("[combine:106x106:21,21=%s:21,53=%s"):format(T("ss_" .. id), T("sf_" .. fl))
 						reg(nm, {
 							description = ("Stair %s, Floor %s Sign"):format(id, fl), tiles = {T("sign_back"), T("sign_back"),
 								T("sign_back"), T("sign_back"), face, T("sign_back")},
@@ -331,6 +333,23 @@ return function(PREFIX, sounds)
 					local list, room = pick.list, pick.room
 					for _, c in ipairs(list) do done[key(lv, c[1], c[2])] = true end
 					local base = o.level_base(lv)
+					-- no corridor fittings inside a washroom: take back any locker, board, fountain or bin that
+					-- step 3 put on these cells (the washroom's walls looked like a corridor wall to it)
+					local corridor_kit = {[X.locker] = "locker", [X.board_1] = "board", [X.board_2] = "board",
+						[X.board_3] = "board", [X.fountain] = "fountain", [X.bins] = "bins"}
+					for _, c in ipairs(list) do
+						local had = false
+						for h = 1, 2 do
+							local what = corridor_kit[getc(c[1], base + h, c[2])]
+							if what then
+								setc(c[1], base + h, c[2], C.air, 0); had = what
+							end
+						end
+						if had then
+							count[had] = (count[had] or 1) - 1
+							used[key(lv, c[1], c[2])] = nil
+						end
+					end
 					-- cells against each wall direction, away from the room's doorway
 					local by = {{}, {}, {}, {}}
 					for _, c in ipairs(list) do
