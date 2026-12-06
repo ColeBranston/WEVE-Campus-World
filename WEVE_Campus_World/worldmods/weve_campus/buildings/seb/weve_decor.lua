@@ -182,6 +182,19 @@ return function(PREFIX, sounds)
 			for h = 1, 3 do if getc(cx, base + h, cz) ~= C.air then return false end end
 			return true
 		end
+		-- seats from the plan data mark classrooms and lecture halls; corridor kit stays out of them
+		local seats = {}
+		for _, f in ipairs(o.D.furniture or {}) do
+			if f[4] == "desk" or f[4] == "chair" then seats[key(f[1], f[2], f[3])] = true end
+		end
+		local function near_seats(lv, cx, cz)
+			for dz = -6, 6 do
+				for dx = -6, 6 do
+					if seats[key(lv, cx + dx, cz + dz)] then return true end
+				end
+			end
+			return false
+		end
 		local function near_door(lv, cx, cz, r)
 			for dz = -r, r do for dx = -r, r do if cell(lv, cx + dx, cz + dz) == "D" then return true end end end
 			return false
@@ -265,7 +278,10 @@ return function(PREFIX, sounds)
 									local st = o.style(lv, cx, cz)
 									local seg = hash(math.floor(cx / 6), math.floor(cz / 6), lv, di)
 									local r = hash(cx, cz, lv, di + 10)
-									if st.lockers and seg < 120 then
+									local in_room = near_seats(lv, cx, cz)
+									if in_room and r >= 30 then
+										-- a classroom or lecture hall: notice boards only, no lockers, fountains or bins
+									elseif st.lockers and seg < 120 and not in_room then
 										setc(cx, base + 1, cz, X.locker, face); setc(cx, base + 2, cz, X.locker, face)
 										bump("locker"); used[key(lv, cx, cz)] = true
 									elseif r < 30 and not near_used(lv, cx, cz, 3) then
