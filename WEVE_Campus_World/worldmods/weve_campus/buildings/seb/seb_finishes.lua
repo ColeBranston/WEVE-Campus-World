@@ -14,6 +14,10 @@ return {
 		-- lower corridors on the way to the ACEB ground-floor link: white tile, painted block walls (video 6:51-7:56)
 		{name = "lower corridors", lv0 = 2, lv1 = 2, x0 = 137, x1 = 186, z0 = 0, z1 = 60,
 		 floor = "floor_tile", wall = "wall_block"},
+		-- upper floors of the same block, past the ACEB link on floor 3: grey vinyl, painted block walls
+		-- (video IMG_8018 1:14-1:47)
+		{name = "upper link corridors", lv0 = 3, lv1 = 4, x0 = 137, x1 = 186, z0 = 0, z1 = 60,
+		 floor = "floor_vinyl", wall = "wall_block"},
 	},
 
 	-- Main (east) entrance of the original Spencer building (video 3:46-4:27): dark wood double doors with glazed

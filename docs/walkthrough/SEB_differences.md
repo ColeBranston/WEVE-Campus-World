@@ -24,6 +24,7 @@ Status: **Open** = to fix in WEVE-110, **Verify** = location or detail needs che
 | S15 | Link to ACEB | 7:51–7:57 | Black doors open from the lower white-tile corridor straight into ACEB's polished-concrete ground floor | Links listed as TA.144 → TA.116 (ground), TA.245 → TA.215, TA.345 → TA.312 | — | Verify the ground link is at the same spot |
 
 | S16 | Exterior walls | 3:57, 4:11, 4:19 | Grey rubble stone with beige dressed-stone trim | Beige limestone | Medium | Fixed: SEB stone is now grey rubble; dressed trim stays beige |
+| S17 | Upper corridors past the ACEB link | IMG_8018 1:14–1:47 | Grey vinyl floors, painted concrete-block walls, dark doors | Terrazzo, drywall | Medium | Fixed: zone "upper link corridors" (floors 2–3 of the north-west block) |
 
 ## Changes made (WEVE-110, branch `weve-110-walkthrough-fixes`)
 - `buildings/seb/seb_finishes.lua` (new): finish zones and the main-entrance layout, editable without touching code.

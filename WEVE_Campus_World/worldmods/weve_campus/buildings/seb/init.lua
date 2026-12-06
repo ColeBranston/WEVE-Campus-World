@@ -56,6 +56,7 @@ reg("dirt",         {description = "SEB Dirt", tiles = {tex("dirt")}, groups = {
 -- per-area finishes seen on the walkthrough (WEVE-110); seb_finishes.lua says where each one goes
 reg("floor_pavilion", {description = "SEB Pavilion Floor", tiles = {tex("floor_pavilion"), tex("ceiling"), tex("concrete")}})
 reg("floor_tile",     {description = "SEB Tile Floor", tiles = {tex("floor_tile"), tex("ceiling"), tex("concrete")}})
+reg("floor_vinyl",    {description = "SEB Vinyl Floor", tiles = {tex("floor_vinyl"), tex("ceiling"), tex("concrete")}})
 reg("wall_pavilion",  {description = "SEB Pavilion Wall", tiles = {tex("wall_pavilion")}, groups = {cracky = 3, oddly_breakable_by_hand = 2}})
 reg("wall_block",     {description = "SEB Block Wall", tiles = {tex("wall_block")}})
 reg("window", {
@@ -268,7 +269,7 @@ F.register_seat_cleanup(D, level_base, get_origin)
 ----------------------------------------------------------------------------
 local NODES = {"stone", "stone_smooth", "concrete", "drywall", "paving", "floor", "roof", "grass", "dirt", "window",
                "lamp", "stair", "step", "rail", "door", "elevator", "elevator_top",
-               "floor_pavilion", "floor_tile", "wall_pavilion", "wall_block", "door_wood_b", "door_wood_t", "sign_post"}
+               "floor_pavilion", "floor_tile", "floor_vinyl", "wall_pavilion", "wall_block", "door_wood_b", "door_wood_t", "sign_post"}
 local function cids()
 	local C = {air = core.CONTENT_AIR}
 	for _, k in ipairs(NODES) do C[k] = core.get_content_id(n(k)) end
