@@ -19,7 +19,7 @@ local default_mod = core.get_modpath("default") ~= nil
 local STOREY = 6
 -- build revision: a world whose SEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough finishes and main entrance)
-local BUILD_REV = "2"
+local BUILD_REV = "3"
 local MARGIN = 12
 local NL = #D.levels
 
@@ -31,6 +31,10 @@ local glass_sounds = default_mod and default.node_sound_glass_defaults() or nil
 local metal_sounds = default_mod and default.node_sound_metal_defaults and default.node_sound_metal_defaults() or stone_sounds
 local F = dofile(MP .. "/weve_furniture.lua")(PREFIX, {
 	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+-- generic interior decor and stairwell signs from the walkthrough (WEVE-110)
+local DEC = dofile(MP .. "/weve_decor.lua")(PREFIX, {
+	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+DEC.register_stair_signs(D.stairs, NL)
 -- every room gets a doorway, so the whole building can be walked
 do
 	local opened, filled = F.open_rooms(D)
@@ -280,6 +284,7 @@ local function cids()
 		C.grass = core.get_content_id("default:dirt_with_grass")
 		C.dirt = core.get_content_id("default:dirt")
 	end
+	DEC.cids(C)
 	return F.cids(C)
 end
 
@@ -588,6 +593,24 @@ local function do_build(origin, minp, maxp)
 			for h = 1, S.h - 2 do setc(S.x, base + h, cz, C.sign_post) end   -- posts under the panel
 		end
 	end
+
+	-- decor (WEVE-110): light styles, study counters, notice boards, fountains, bins, lockers, washroom stalls
+	-- and sinks, stair signs; generic stand-ins placed by rule, so positions are approximate
+	local floors = {}
+	for _, c in ipairs({C.floor, C.floor_pavilion, C.floor_tile, C.floor_vinyl}) do floors[c] = true end
+	local dc = DEC.decorate({
+		D = D, NL = NL, STOREY = STOREY, cell = cell, level_base = level_base, setc = setc, getc = getc, C = C,
+		built = function(lv) return not excluded(lv) end, floors = floors, windowish = {W = true},
+		style = function(lv, cx, cz)
+			local z = zone_at(lv, cx, cz)
+			local pav = z and z.name == "pavilion"
+			return {lights = pav and "strip" or "panel", lockers = not pav}
+		end,
+	})
+	local parts = {}
+	for k, v in pairs(dc) do parts[#parts + 1] = k .. "=" .. v end
+	table.sort(parts)
+	core.log("action", "[" .. MOD .. "] decor: " .. table.concat(parts, " "))
 
 	vm:set_data(data)
 	vm:set_param2_data(p2d)

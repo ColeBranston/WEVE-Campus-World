@@ -36,6 +36,10 @@ local glass_sounds = default_mod and default.node_sound_glass_defaults() or nil
 local metal_sounds = default_mod and default.node_sound_metal_defaults and default.node_sound_metal_defaults() or stone_sounds
 local F = dofile(MP .. "/weve_furniture.lua")(PREFIX, {
 	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+-- generic interior decor and stairwell signs from the walkthrough (WEVE-110)
+local DEC = dofile(MP .. "/weve_decor.lua")(PREFIX, {
+	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+DEC.register_stair_signs(D.stairs, NL)
 -- every room gets a doorway, so the whole building can be walked
 do
 	local opened, filled = F.open_rooms(D)
@@ -293,7 +297,7 @@ local placed_cache = core.deserialize(storage:get_string("pois")) or {}
 local origin_cache = core.deserialize(storage:get_string("origin"))
 -- build revision: a world whose TEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough floor finishes and stair treads)
-local BUILD_REV = "2"
+local BUILD_REV = "3"
 local esc = core.formspec_escape
 
 local POI_FORM = MOD .. ":poi"
@@ -416,6 +420,7 @@ local function cids()
 	end
 	C.roomsign = {}
 	for _, r in ipairs(D.room_signs or {}) do C.roomsign[r[4]] = core.get_content_id(n(roomsign_name(r[4]))) end
+	DEC.cids(C)
 	return F.cids(C)
 end
 
@@ -847,6 +852,20 @@ local function do_build(origin, minp, maxp)
 			end
 		end
 	end
+
+	-- decor (WEVE-110): light styles, study counters, notice boards, fountains, bins, lockers, washroom stalls
+	-- and sinks, stair signs; generic stand-ins placed by rule, so positions are approximate
+	local floors = {}
+	for _, c in ipairs({C.floor_plank, C.floor_vct, C.floor}) do floors[c] = true end
+	local dc = DEC.decorate({
+		D = D, NL = NL, STOREY = STOREY, cell = cell, level_base = level_base, setc = setc, getc = getc, C = C,
+		built = function(lv) return not excluded(lv) and lv <= TOP end, floors = floors, windowish = {W = true, G = true},
+		style = function() return {lights = "panel"} end,
+	})
+	local parts = {}
+	for k, v in pairs(dc) do parts[#parts + 1] = k .. "=" .. v end
+	table.sort(parts)
+	core.log("action", "[" .. MOD .. "] decor: " .. table.concat(parts, " "))
 
 	vm:set_data(data)
 	vm:set_param2_data(p2d)

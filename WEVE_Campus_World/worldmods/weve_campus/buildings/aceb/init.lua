@@ -30,6 +30,10 @@ local glass_sounds = default_mod and default.node_sound_glass_defaults() or nil
 local metal_sounds = default_mod and default.node_sound_metal_defaults and default.node_sound_metal_defaults() or stone_sounds
 local F = dofile(MP .. "/weve_furniture.lua")(PREFIX, {
 	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+-- generic interior decor and stairwell signs from the walkthrough (WEVE-110)
+local DEC = dofile(MP .. "/weve_decor.lua")(PREFIX, {
+	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+DEC.register_stair_signs(D.stairs, NL)
 -- every room gets a doorway, so the whole building can be walked
 do
 	local opened, filled = F.open_rooms(D)
@@ -218,7 +222,7 @@ local function in_rect(r, cx, cz) return cx >= r[1] and cx <= r[3] and cz >= r[2
 local function get_origin() return core.deserialize(storage:get_string("origin")) end
 -- build revision: a world whose ACEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough floor finishes and stair treads)
-local BUILD_REV = "2"
+local BUILD_REV = "3"
 local POIS = dofile(MP .. "/weve_poi.lua")({
 	id = "aceb", title = "Amit Chakma Engineering Building", MOD = MOD, PREFIX = PREFIX, MP = MP, D = D,
 	cell = cell, level_base = level_base, storage = storage, get_origin = get_origin, sounds = metal_sounds,
@@ -243,6 +247,7 @@ local function cids()
 		C.grass = core.get_content_id("default:dirt_with_grass")
 		C.dirt = core.get_content_id("default:dirt")
 	end
+	DEC.cids(C)
 	return F.cids(C)
 end
 
@@ -575,6 +580,20 @@ local function do_build(origin, minp, maxp)
 
 	-- 10. classroom desks, corridor couches, washroom signs
 	F.place(D.furniture, setc, getc, C, level_base, function(lv) return not excluded(lv) end)
+
+	-- decor (WEVE-110): light styles, study counters, notice boards, fountains, bins, lockers, washroom stalls
+	-- and sinks, stair signs; generic stand-ins placed by rule, so positions are approximate
+	local floors = {}
+	for _, c in ipairs({C.floor_concrete, C.floor_vinyl, C.floor}) do floors[c] = true end
+	local dc = DEC.decorate({
+		D = D, NL = NL, STOREY = STOREY, cell = cell, level_base = level_base, setc = setc, getc = getc, C = C,
+		built = function(lv) return not excluded(lv) end, floors = floors, windowish = {G = true, W = true, V = true},
+		style = function(lv) return {lights = "strip", counters = lv >= 3} end,
+	})
+	local parts = {}
+	for k, v in pairs(dc) do parts[#parts + 1] = k .. "=" .. v end
+	table.sort(parts)
+	core.log("action", "[" .. MOD .. "] decor: " .. table.concat(parts, " "))
 
 	vm:set_data(data)
 	vm:set_param2_data(p2d)
