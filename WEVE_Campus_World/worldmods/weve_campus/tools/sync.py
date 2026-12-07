@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent.parent          # .../mods/weve_campus
 MODS = HERE.parent
 BUILDINGS = {"aceb": "amit_chakma_engineering", "seb": "spencer_engineering", "teb": "thompson_engineering"}
 FILES = ["init.lua", "weve.lua", "weve_furniture.lua", "weve_poi.lua", "debug_render.lua", "poi_content.lua",
-         "aceb_data.lua", "seb_data.lua", "teb_data.lua", "teb_room_signs.lua", "teb_plan_doors.lua"]
+         "weve_decor.lua", "aceb_data.lua", "seb_data.lua", "seb_finishes.lua", "teb_data.lua", "teb_room_signs.lua", "teb_plan_doors.lua"]
 
 shutil.rmtree(HERE / "buildings", ignore_errors=True)
 shutil.rmtree(HERE / "textures", ignore_errors=True)

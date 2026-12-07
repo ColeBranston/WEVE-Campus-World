@@ -30,6 +30,10 @@ local glass_sounds = default_mod and default.node_sound_glass_defaults() or nil
 local metal_sounds = default_mod and default.node_sound_metal_defaults and default.node_sound_metal_defaults() or stone_sounds
 local F = dofile(MP .. "/weve_furniture.lua")(PREFIX, {
 	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+-- generic interior decor and stairwell signs from the walkthrough (WEVE-110)
+local DEC = dofile(MP .. "/weve_decor.lua")(PREFIX, {
+	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+DEC.register_stair_signs(D.stairs, NL)
 -- every room gets a doorway, so the whole building can be walked
 do
 	local opened, filled = F.open_rooms(D)
@@ -53,6 +57,10 @@ reg("metal",    {description = "ACEB Penthouse Cladding", tiles = {tex("metal")}
 reg("paving",   {description = "ACEB Paving", tiles = {tex("paving")}})
 reg("ahu",      {description = "ACEB Rooftop Equipment", tiles = {tex("ahu")}, sounds = metal_sounds})
 reg("floor",    {description = "ACEB Floor Slab", tiles = {tex("terrazzo"), tex("ceiling"), tex("concrete")}})
+-- floor finishes seen on the walkthrough (WEVE-110): polished concrete on the ground floor (video 7:57-9:27),
+-- mottled grey sheet vinyl on floors 2-4 (9:50-17:03)
+reg("floor_concrete", {description = "ACEB Polished Concrete Floor", tiles = {tex("floor_concrete"), tex("ceiling"), tex("concrete")}})
+reg("floor_vinyl",    {description = "ACEB Vinyl Floor", tiles = {tex("floor_vinyl"), tex("ceiling"), tex("concrete")}})
 reg("roof",     {description = "ACEB Roof", tiles = {tex("roof"), tex("ceiling"), tex("concrete")}})
 reg("grass",    {description = "ACEB Lawn", tiles = {tex("grass"), tex("dirt"), tex("dirt")}, groups = {crumbly = 3}})
 reg("dirt",     {description = "ACEB Dirt", tiles = {tex("dirt")}, groups = {crumbly = 3}})
@@ -80,12 +88,12 @@ reg("lamp", {
 })
 
 reg("stair", {
-	description = "ACEB Stair", drawtype = "nodebox", tiles = {tex("terrazzo"), tex("concrete"), tex("concrete")},
+	description = "ACEB Stair", drawtype = "nodebox", tiles = {tex("stair_tread"), tex("concrete"), tex("concrete")},
 	paramtype = "light", paramtype2 = "facedir",
 	node_box = {type = "fixed", fixed = {{-0.5, -0.5, -0.5, 0.5, 0, 0.5}, {-0.5, 0, 0, 0.5, 0.5, 0.5}}},
 })
 reg("step", {
-	description = "ACEB Half Step", drawtype = "nodebox", tiles = {tex("terrazzo"), tex("concrete"), tex("concrete")},
+	description = "ACEB Half Step", drawtype = "nodebox", tiles = {tex("stair_tread"), tex("concrete"), tex("concrete")},
 	paramtype = "light",
 	node_box = {type = "fixed", fixed = {-0.5, -0.5, -0.5, 0.5, 0, 0.5}},
 })
@@ -212,6 +220,9 @@ local function in_rect(r, cx, cz) return cx >= r[1] and cx <= r[3] and cz >= r[2
 -- Points of interest (WEVE-112) and the "you are here" HUD (WEVE-111)
 ----------------------------------------------------------------------------
 local function get_origin() return core.deserialize(storage:get_string("origin")) end
+-- build revision: a world whose ACEB was built by an older revision rebuilds it once on the next start, so the
+-- shipped world picks up changes to the building (WEVE-110: walkthrough floor finishes and stair treads)
+local BUILD_REV = "7"
 local POIS = dofile(MP .. "/weve_poi.lua")({
 	id = "aceb", title = "Amit Chakma Engineering Building", MOD = MOD, PREFIX = PREFIX, MP = MP, D = D,
 	cell = cell, level_base = level_base, storage = storage, get_origin = get_origin, sounds = metal_sounds,
@@ -228,7 +239,7 @@ F.register_seat_cleanup(D, level_base, get_origin)
 ----------------------------------------------------------------------------
 local NODES = {"precast", "panel", "copper", "soffit", "concrete", "drywall", "metal", "paving", "ahu", "floor",
                "roof", "grass", "dirt", "window_stone", "window_dark", "curtain", "skylight", "louvre", "lamp",
-               "stair", "step", "solar", "rail", "door", "elevator", "elevator_top"}
+               "stair", "step", "solar", "rail", "door", "elevator", "elevator_top", "floor_concrete", "floor_vinyl"}
 local function cids()
 	local C = {air = core.CONTENT_AIR}
 	for _, k in ipairs(NODES) do C[k] = core.get_content_id(n(k)) end
@@ -236,6 +247,7 @@ local function cids()
 		C.grass = core.get_content_id("default:dirt_with_grass")
 		C.dirt = core.get_content_id("default:dirt")
 	end
+	DEC.cids(C)
 	return F.cids(C)
 end
 
@@ -275,6 +287,9 @@ local function do_build(origin, minp, maxp)
 		end
 	end
 
+	-- floor finish by level (WEVE-110): polished concrete on the ground floor, vinyl above
+	local FLOOR = setmetatable({[2] = C.floor_concrete}, {__index = function() return C.floor_vinyl end})
+
 	-- 2. every level
 	local SLAB = {[3] = C.panel, [4] = C.copper, [5] = C.panel}
 	for lv = 1, NL do
@@ -288,7 +303,7 @@ local function do_build(origin, minp, maxp)
 					if lv == 1 or lv == NL then slab = C.concrete
 					elseif wall and c ~= "D" then slab = lv == 2 and C.precast or SLAB[lv]
 					elseif lv >= 3 and cell(lv - 1, cx, cz) == " " then slab = C.soffit
-					else slab = C.floor end
+					else slab = FLOOR[lv] end
 					setc(cx, base, cz, slab)
 					local dp2 = c == "D" and door_p2(lv, cx, cz) or 0
 					for h = 1, STOREY - 1 do
@@ -378,11 +393,11 @@ local function do_build(origin, minp, maxp)
 			end
 			local dx, dz = e.door[1], e.door[2]
 			local fx, fz = dx + e.dir[1], dz + e.dir[2]
-			setc(dx, base, dz, C.floor)
+			setc(dx, base, dz, FLOOR[lv])
 			setc(dx, base + 1, dz, C.elevator)
 			setc(dx, base + 2, dz, C.elevator_top)
 			for h = 3, STOREY - 1 do setc(dx, base + h, dz, C.drywall) end
-			setc(fx, base, fz, lv == NL and C.concrete or C.floor)
+			setc(fx, base, fz, lv == NL and C.concrete or FLOOR[lv])
 			for h = 1, 3 do setc(fx, base + h, fz, C.air) end
 			floors[#floors + 1] = {label = D.levels[lv].name, pos = {x = ox + fx, y = oy + base + 1, z = oz - fz}}
 			mine[#mine + 1] = {x = ox + dx, y = oy + base + 1, z = oz - dz}
@@ -415,7 +430,7 @@ local function do_build(origin, minp, maxp)
 			end
 			if cell(lv, s.door[1][1], s.door[1][2]) ~= " " then
 				for _, d in ipairs(s.door) do
-					setc(d[1], y0, d[2], lv == NL and C.concrete or C.floor)
+					setc(d[1], y0, d[2], lv == NL and C.concrete or FLOOR[lv])
 					for h = 1, 3 do setc(d[1], y0 + h, d[2], C.air) end
 				end
 			end
@@ -566,6 +581,20 @@ local function do_build(origin, minp, maxp)
 	-- 10. classroom desks, corridor couches, washroom signs
 	F.place(D.furniture, setc, getc, C, level_base, function(lv) return not excluded(lv) end)
 
+	-- decor (WEVE-110): light styles, study counters, notice boards, fountains, bins, lockers, washroom stalls
+	-- and sinks, stair signs; generic stand-ins placed by rule, so positions are approximate
+	local floors = {}
+	for _, c in ipairs({C.floor_concrete, C.floor_vinyl, C.floor}) do floors[c] = true end
+	local dc = DEC.decorate({
+		D = D, NL = NL, STOREY = STOREY, cell = cell, level_base = level_base, setc = setc, getc = getc, C = C,
+		built = function(lv) return not excluded(lv) end, floors = floors, windowish = {G = true, W = true, V = true},
+		style = function(lv) return {lights = "strip", counters = lv >= 3} end,
+	})
+	local parts = {}
+	for k, v in pairs(dc) do parts[#parts + 1] = k .. "=" .. v end
+	table.sort(parts)
+	core.log("action", "[" .. MOD .. "] decor: " .. table.concat(parts, " "))
+
 	vm:set_data(data)
 	vm:set_param2_data(p2d)
 	vm:write_to_map(true)
@@ -659,6 +688,7 @@ local function build_for_player(name, fixed_origin)
 			return
 		end
 		storage:set_string("built", "1")
+		storage:set_string("build_rev", BUILD_REV)
 		local p = core.get_player_by_name(name)
 		if p and not fixed_origin then
 			p:set_pos(res); face_building(p)
@@ -703,8 +733,18 @@ weve.register({
 
 core.register_on_joinplayer(function(player)
 	if not core.settings:get_bool(SET .. "autobuild", true) then return end
-	if storage:get_string("built") == "1" then return end
 	local name = player:get_player_name()
+	if storage:get_string("built") == "1" then
+		-- built by an older revision: rebuild once in place
+		if storage:get_string("build_rev") ~= BUILD_REV and get_origin() then
+			core.after(3, function()
+				if storage:get_string("build_rev") == BUILD_REV or not core.get_player_by_name(name) then return end
+				storage:set_string("build_rev", BUILD_REV)
+				build_for_player(name, get_origin())
+			end)
+		end
+		return
+	end
 	core.after(3, function()
 		if storage:get_string("built") == "1" or not core.get_player_by_name(name) then return end
 		storage:set_string("built", "1")

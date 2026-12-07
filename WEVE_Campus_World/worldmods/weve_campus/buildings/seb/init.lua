@@ -11,11 +11,15 @@ local MP = HOST and HOST.path or core.get_modpath(MOD)
 local PREFIX = HOST and HOST.prefix or MOD .. ":"                    -- node names
 local SET = HOST and HOST.settings or MOD .. "."                     -- setting names
 local D = dofile(MP .. "/seb_data.lua")
+local FIN = dofile(MP .. "/seb_finishes.lua")   -- per-area finishes and the main entrance (WEVE-110)
 local weve = dofile(MP .. "/weve.lua")
 local storage = HOST and HOST.storage or core.get_mod_storage()
 local default_mod = core.get_modpath("default") ~= nil
 
 local STOREY = 6
+-- build revision: a world whose SEB was built by an older revision rebuilds it once on the next start, so the
+-- shipped world picks up changes to the building (WEVE-110: walkthrough finishes and main entrance)
+local BUILD_REV = "7"
 local MARGIN = 12
 local NL = #D.levels
 
@@ -27,6 +31,10 @@ local glass_sounds = default_mod and default.node_sound_glass_defaults() or nil
 local metal_sounds = default_mod and default.node_sound_metal_defaults and default.node_sound_metal_defaults() or stone_sounds
 local F = dofile(MP .. "/weve_furniture.lua")(PREFIX, {
 	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+-- generic interior decor and stairwell signs from the walkthrough (WEVE-110)
+local DEC = dofile(MP .. "/weve_decor.lua")(PREFIX, {
+	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
+DEC.register_stair_signs(D.stairs, NL)
 -- every room gets a doorway, so the whole building can be walked
 do
 	local opened, filled = F.open_rooms(D)
@@ -49,6 +57,12 @@ reg("floor",        {description = "SEB Floor Slab", tiles = {tex("terrazzo"), t
 reg("roof",         {description = "SEB Roof", tiles = {tex("roof"), tex("ceiling"), tex("concrete")}})
 reg("grass",        {description = "SEB Lawn", tiles = {tex("grass"), tex("dirt"), tex("dirt")}, groups = {crumbly = 3}})
 reg("dirt",         {description = "SEB Dirt", tiles = {tex("dirt")}, groups = {crumbly = 3}})
+-- per-area finishes seen on the walkthrough (WEVE-110); seb_finishes.lua says where each one goes
+reg("floor_pavilion", {description = "SEB Pavilion Floor", tiles = {tex("floor_pavilion"), tex("ceiling"), tex("concrete")}})
+reg("floor_tile",     {description = "SEB Tile Floor", tiles = {tex("floor_tile"), tex("ceiling"), tex("concrete")}})
+reg("floor_vinyl",    {description = "SEB Vinyl Floor", tiles = {tex("floor_vinyl"), tex("ceiling"), tex("concrete")}})
+reg("wall_pavilion",  {description = "SEB Pavilion Wall", tiles = {tex("wall_pavilion")}, groups = {cracky = 3, oddly_breakable_by_hand = 2}})
+reg("wall_block",     {description = "SEB Block Wall", tiles = {tex("wall_block")}})
 reg("window", {
 	description = "SEB Window", drawtype = "glasslike", tiles = {tex("window")},
 	use_texture_alpha = "blend", paramtype = "light", sunlight_propagates = true, sounds = glass_sounds,
@@ -104,6 +118,69 @@ for _, open in ipairs({false, true}) do
 		on_rightclick = function(pos) toggle_door(pos) end,
 	})
 end
+
+-- main entrance: dark wood double doors, glazed above and panelled below (WEVE-110, video 3:52 / 4:27).
+-- Each leaf is two nodes, bottom and top; right-click either to open or close the whole leaf.
+local WOOD_SWAP = {}
+for _, part in ipairs({"b", "t"}) do
+	WOOD_SWAP[n("door_wood_" .. part)] = n("door_wood_" .. part .. "_open")
+	WOOD_SWAP[n("door_wood_" .. part .. "_open")] = n("door_wood_" .. part)
+end
+local function toggle_wood_door(pos)
+	local p = vector.new(pos)
+	while WOOD_SWAP[core.get_node(vector.offset(p, 0, -1, 0)).name] do p.y = p.y - 1 end
+	while WOOD_SWAP[core.get_node(p).name] do
+		local node = core.get_node(p)
+		core.swap_node(p, {name = WOOD_SWAP[node.name], param2 = node.param2})
+		p.y = p.y + 1
+	end
+end
+local wood_sounds = default_mod and default.node_sound_wood_defaults() or nil
+for _, part in ipairs({"b", "t"}) do
+	for _, open in ipairs({false, true}) do
+		local t = tex("door_wood_" .. part)
+		reg("door_wood_" .. part .. (open and "_open" or ""), {
+			description = "SEB Wood Entrance Door", drawtype = "nodebox", tiles = {t},
+			use_texture_alpha = "blend", paramtype = "light", paramtype2 = "facedir", sunlight_propagates = true,
+			walkable = not open, sounds = wood_sounds, drop = n("door_wood_" .. part),
+			groups = open and {choppy = 2, not_in_creative_inventory = 1} or {choppy = 2},
+			node_box = {type = "fixed", fixed = open and {-0.5, -0.5, -0.5, -0.4, 0.5, 0.5} or {-0.5, -0.5, -0.06, 0.5, 0.5, 0.06}},
+			on_rightclick = function(pos) toggle_wood_door(pos) end,
+		})
+	end
+end
+
+-- flat plates hung on the face of the block behind them (like TEB's lettering): the engraved stone over the main
+-- entrance (3 x 2 tiles, video 4:19) and the freestanding SEB sign by the front walk (4 x 2 tiles, video 4:11)
+local PLATE = {-0.5, -0.5, 0.4375, 0.5, 0.5, 0.5}
+for c = 0, 2 do
+	for r = 0, 1 do
+		reg(("plaque_%d_%d"):format(c, r), {
+			description = "SEB Engraved Stone", drawtype = "nodebox", tiles = {("seb_plaque_%d_%d.png"):format(c, r)},
+			paramtype = "light", paramtype2 = "facedir", sunlight_propagates = true, walkable = false,
+			groups = {cracky = 3, not_in_creative_inventory = 1},
+			node_box = {type = "fixed", fixed = PLATE},
+		})
+	end
+end
+for c = 0, 3 do
+	for r = 0, 1 do
+		local t, back = ("seb_sign_%d_%d.png"):format(c, r), tex("sign_back")
+		reg(("sign_%d_%d"):format(c, r), {
+			description = "SEB Building Sign", drawtype = "nodebox",
+			tiles = {back, back, back, back, back, t},     -- text on the open face, plain black behind
+			paramtype = "light", paramtype2 = "facedir", sunlight_propagates = true,
+			groups = {cracky = 3, not_in_creative_inventory = 1}, sounds = metal_sounds,
+			node_box = {type = "fixed", fixed = PLATE},
+		})
+	end
+end
+reg("sign_post", {
+	description = "SEB Sign Post", drawtype = "nodebox", tiles = {tex("sign_back")},
+	paramtype = "light", sunlight_propagates = true, sounds = metal_sounds,
+	groups = {cracky = 3, not_in_creative_inventory = 1},
+	node_box = {type = "fixed", fixed = {-0.08, -0.5, -0.08, 0.08, 0.5, 0.08}},
+})
 
 -- elevators: right-click the doors, pick a floor
 local elevator_ctx = {}
@@ -195,18 +272,30 @@ F.register_seat_cleanup(D, level_base, get_origin)
 -- Builder
 ----------------------------------------------------------------------------
 local NODES = {"stone", "stone_smooth", "concrete", "drywall", "paving", "floor", "roof", "grass", "dirt", "window",
-               "lamp", "stair", "step", "rail", "door", "elevator", "elevator_top"}
+               "lamp", "stair", "step", "rail", "door", "elevator", "elevator_top",
+               "floor_pavilion", "floor_tile", "floor_vinyl", "wall_pavilion", "wall_block", "door_wood_b", "door_wood_t", "sign_post"}
 local function cids()
 	local C = {air = core.CONTENT_AIR}
 	for _, k in ipairs(NODES) do C[k] = core.get_content_id(n(k)) end
+	C.plaque, C.sign = {}, {}
+	for c = 0, 2 do C.plaque[c] = {}; for r = 0, 1 do C.plaque[c][r] = core.get_content_id(n(("plaque_%d_%d"):format(c, r))) end end
+	for c = 0, 3 do C.sign[c] = {}; for r = 0, 1 do C.sign[c][r] = core.get_content_id(n(("sign_%d_%d"):format(c, r))) end end
 	if default_mod then
 		C.grass = core.get_content_id("default:dirt_with_grass")
 		C.dirt = core.get_content_id("default:dirt")
 	end
+	DEC.cids(C)
 	return F.cids(C)
 end
 
 local WALLISH = {S = true, W = true, D = true, C = true}
+
+-- finish zone for a plan cell (seb_finishes.lua); nil means the original Spencer terrazzo and cream walls
+local function zone_at(lv, cx, cz)
+	for _, z in ipairs(FIN.zones) do
+		if lv >= z.lv0 and lv <= z.lv1 and cx >= z.x0 and cx <= z.x1 and cz >= z.z0 and cz <= z.z1 then return z end
+	end
+end
 
 local function do_build(origin, minp, maxp)
 	local t0 = core.get_us_time()
@@ -249,12 +338,13 @@ local function do_build(origin, minp, maxp)
 				local c = cell(lv, cx, cz)
 				if c ~= " " then
 					local wall = WALLISH[c]
-					local slab = (lv == 1) and C.concrete or ((wall and c ~= "D") and C.stone or C.floor)
+					local zone = zone_at(lv, cx, cz)
+					local slab = (lv == 1) and C.concrete or ((wall and c ~= "D") and C.stone or (zone and C[zone.floor] or C.floor))
 					setc(cx, base, cz, slab)
 					local dp2 = c == "D" and door_p2(lv, cx, cz) or 0
 					for h = 1, STOREY - 1 do
 						local v = C.air
-						if c == "#" then v = C.drywall
+						if c == "#" then v = zone and C[zone.wall] or C.drywall
 						elseif c == "S" then v = (h == 1 or h == STOREY - 1) and C.stone_smooth or C.stone
 						elseif c == "W" then v = (h >= 2 and h <= 4) and C.window or C.stone
 						elseif c == "D" then v = h <= 2 and C.door or (h == 3 and C.window or C.stone)
@@ -468,6 +558,60 @@ local function do_build(origin, minp, maxp)
 	-- 9. classroom and lab desks, washroom signs
 	F.place(D.furniture, setc, getc, C, level_base, function(lv) return not excluded(lv) end)
 
+	-- 10. main entrance (WEVE-110): wood double doors, engraved stone over them, front walk and the SEB sign.
+	-- The plates face east, away from the building, so their back (+Z of the node box) is turned to the west.
+	local E = FIN.entrance
+	if E and not excluded(E.lv) then
+		local base = level_base(E.lv)
+		local face = core.dir_to_facedir({x = -1, y = 0, z = 0})
+		local dp2 = door_p2(E.lv, E.x, math.floor((E.z0 + E.z1) / 2))
+		for cz = E.z0, E.z1 do
+			setc(E.x, base, cz, C.floor)
+			setc(E.x, base + 1, cz, C.door_wood_b, dp2)
+			setc(E.x, base + 2, cz, C.door_wood_t, dp2)
+			setc(E.x, base + 3, cz, C.window)
+			setc(E.x - 1, base, cz, C.floor)
+			for h = 1, 3 do setc(E.x - 1, base + h, cz, C.air) end
+		end
+		local w = E.walk
+		for cz = w.z0, w.z1 do
+			for cx = w.x0, w.x1 do
+				setc(cx, base, cz, C.paving)
+				for h = 1, 4 do setc(cx, base + h, cz, C.air) end
+			end
+		end
+		-- tile column c = 0 is the left end as seen from the east, which is the south end (highest plan z)
+		local P = E.plaque
+		for c = 0, 2 do
+			for r = 0, 1 do setc(P.x, base + P.h - r, P.z1 - c, C.plaque[c][r], face) end
+		end
+		local S = E.sign
+		for c = 0, 3 do
+			for r = 0, 1 do setc(S.x, base + S.h - r, S.z1 - c, C.sign[c][r], face) end
+		end
+		for _, cz in ipairs({S.z0, S.z1}) do
+			for h = 1, S.h - 2 do setc(S.x, base + h, cz, C.sign_post) end   -- posts under the panel
+		end
+	end
+
+	-- decor (WEVE-110): light styles, study counters, notice boards, fountains, bins, lockers, washroom stalls
+	-- and sinks, stair signs; generic stand-ins placed by rule, so positions are approximate
+	local floors = {}
+	for _, c in ipairs({C.floor, C.floor_pavilion, C.floor_tile, C.floor_vinyl}) do floors[c] = true end
+	local dc = DEC.decorate({
+		D = D, NL = NL, STOREY = STOREY, cell = cell, level_base = level_base, setc = setc, getc = getc, C = C,
+		built = function(lv) return not excluded(lv) end, floors = floors, windowish = {W = true},
+		style = function(lv, cx, cz)
+			local z = zone_at(lv, cx, cz)
+			local pav = z and z.name == "pavilion"
+			return {lights = pav and "strip" or "panel", lockers = not pav}
+		end,
+	})
+	local parts = {}
+	for k, v in pairs(dc) do parts[#parts + 1] = k .. "=" .. v end
+	table.sort(parts)
+	core.log("action", "[" .. MOD .. "] decor: " .. table.concat(parts, " "))
+
 	vm:set_data(data)
 	vm:set_param2_data(p2d)
 	vm:write_to_map(true)
@@ -482,6 +626,7 @@ local function do_build(origin, minp, maxp)
 	local front_pos = {x = ox + D.front.cx, y = oy + 1, z = oz - D.front.cz}
 	storage:set_string("origin", core.serialize(origin))
 	storage:set_string("front", core.serialize(front_pos))
+	storage:set_string("build_rev", BUILD_REV)
 	POIS.place_all(true)   -- the build cleared the site: stand the information points up again
 	core.log("action", ("[%s] built at %s in %.1f s"):format(MOD, core.pos_to_string(origin),
 		(core.get_us_time() - t0) / 1e6))
@@ -570,8 +715,18 @@ weve.register({
 
 core.register_on_joinplayer(function(player)
 	if not core.settings:get_bool(SET .. "autobuild", true) then return end
-	if storage:get_string("built") == "1" then return end
 	local name = player:get_player_name()
+	if storage:get_string("built") == "1" then
+		-- built by an older revision: rebuild once in place
+		if storage:get_string("build_rev") ~= BUILD_REV and get_origin() and not building then
+			core.after(3, function()
+				if storage:get_string("build_rev") == BUILD_REV or not core.get_player_by_name(name) then return end
+				storage:set_string("build_rev", BUILD_REV)
+				build_for_player(name, get_origin())
+			end)
+		end
+		return
+	end
 	core.after(3, function()
 		if storage:get_string("built") == "1" or not core.get_player_by_name(name) then return end
 		storage:set_string("built", "1")
@@ -590,3 +745,18 @@ if fixed and fixed ~= "" then
 		end)
 	end
 end
+
+-- /weve_look <yaw> [pitch]: face a compass direction in degrees (0 = north/+Z, 90 = west, 180 = south, 270 = east).
+-- Used to line up the same in-game screenshots for ticket evidence.
+core.register_chatcommand("weve_look", {
+	params = "<yaw degrees> [pitch degrees]",
+	description = "Turn to face a direction (0 = north, 90 = west, 180 = south, 270 = east)",
+	func = function(name, param)
+		local yaw, pitch = param:match("^%s*(%-?[%d%.]+)%s*(%-?[%d%.]*)%s*$")
+		local p = core.get_player_by_name(name)
+		if not yaw or not p then return false, "Usage: /weve_look <yaw> [pitch]" end
+		p:set_look_horizontal(math.rad(tonumber(yaw)))
+		if pitch ~= "" then p:set_look_vertical(math.rad(tonumber(pitch))) end
+		return true
+	end,
+})

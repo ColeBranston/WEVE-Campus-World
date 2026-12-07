@@ -182,7 +182,10 @@ core.register_globalstep(function(dtime)
 		if not h then
 			if text ~= "" then
 				huds[name] = {id = player:hud_add({type = "text", hud_elem_type = "text",
-					position = {x = 0.01, y = 0.02}, alignment = {x = 1, y = 1}, number = 0xFFFFFF, text = text}), text = text}
+					-- bottom centre, just above the hearts and hotbar: the top-left corner is where
+					-- the chat log prints, and the two overlapped (WEVE-111)
+					position = {x = 0.5, y = 1}, offset = {x = 0, y = -150}, alignment = {x = 0, y = -1},
+					number = 0xFFFFFF, text = text}), text = text}
 			end
 		elseif h.text ~= text then
 			player:hud_change(h.id, "text", text)

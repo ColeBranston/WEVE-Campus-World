@@ -160,6 +160,30 @@ return function(o)
 		core.show_formspec(name, GO_FORM, table.concat(fs))
 	end
 
+	-- face the information point, unless a wall stands just past it (ACEB elevators, WEVE-112): then face
+	-- the direction with the longest clear view at eye height
+	local function clear_run(from, d)
+		local run = 0
+		for k = 1, 10 do
+			local q = {x = from.x + d.x * k, y = from.y + 1, z = from.z + d.z * k}
+			local def = core.registered_nodes[core.get_node(q).name]
+			if def and def.walkable ~= false then break end
+			run = k
+		end
+		return run
+	end
+	local function look_yaw(pp)
+		local d = vector.subtract(pp.node, pp.stand)
+		d = {x = d.x, y = 0, z = d.z}
+		if clear_run(pp.stand, d) >= 4 then return core.dir_to_yaw(d) end
+		local best, best_run = d, -1
+		for _, c in ipairs({{x = 1, y = 0, z = 0}, {x = -1, y = 0, z = 0}, {x = 0, y = 0, z = 1}, {x = 0, y = 0, z = -1}}) do
+			local r = clear_run(pp.stand, c)
+			if r > best_run then best, best_run = c, r end
+		end
+		return core.dir_to_yaw(best)
+	end
+
 	core.register_on_player_receive_fields(function(player, formname, fields)
 		if formname ~= GO_FORM then return end
 		local name = player:get_player_name()
@@ -169,7 +193,7 @@ return function(o)
 				local pp = placed[p.id]
 				if pp then
 					player:set_pos(pp.stand)
-					player:set_look_horizontal(core.dir_to_yaw(vector.subtract(pp.node, pp.stand)))
+					player:set_look_horizontal(look_yaw(pp))
 					core.chat_send_player(name, "You are at: " .. p.title .. ". Right-click the information point.")
 				end
 				return true

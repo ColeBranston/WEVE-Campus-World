@@ -52,4 +52,20 @@ return {
 		text = "A large lecture hall on the third floor, east of the elevators.\n\n[Placeholder: room number "
 			.. "to be confirmed (WEVE-9); faculty to supply a description.]",
 	},
+	{
+		id = "study_counters", level = 3, x = 130, z = 6, draft = true,
+		title = "Window study counters, second floor",
+		text = "Study counters with stools along the second-floor windows.",
+	},
+	{
+		id = "washroom_second", level = 3, x = 85, z = 23, draft = true,
+		title = "Washrooms, second floor",
+		text = "Men's and women's washrooms near the elevators on the second floor.",
+	},
+	{
+		id = "stair_c", level = 2, x = 79, z = 36, draft = true,
+		title = "Stair C (beside the elevators)",
+		text = "The central ACEB stair, next to elevators EL.F and EL.G. It serves every floor; each landing has "
+			.. "a STAIR / FLOOR sign by the door.",
+	},
 }
