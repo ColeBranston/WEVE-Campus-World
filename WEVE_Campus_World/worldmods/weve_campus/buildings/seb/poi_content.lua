@@ -55,4 +55,28 @@ return {
 		text = "A classroom in the south wing on the second floor.\n\n[Placeholder: room "
 			.. "number to be confirmed (WEVE-9).]",
 	},
+	{
+		id = "pavilion", level = 2, x = 175, z = 134, draft = true,
+		title = "Claudette MacKay-Lassonde Pavilion",
+		text = "The Pavilion block on the south-west side of SEB: dark plank floors and open study space. "
+			.. "The second-floor bridge (TA.235) leads from here to TEB.\n\n[Placeholder text - to be replaced "
+			.. "with approved content.]",
+	},
+	{
+		id = "washroom_ground", level = 2, x = 195, z = 129, draft = true,
+		title = "Washrooms, ground floor (Pavilion side)",
+		text = "Men's and women's washrooms off the ground-floor corridor near the Pavilion.",
+	},
+	{
+		id = "stair_st3", level = 2, x = 193, z = 59, draft = true,
+		title = "Stair ST.3 (beside elevator EL.1)",
+		text = "The main SEB stair, next to elevator EL.1. It serves the ground to third floors; each landing "
+			.. "has a STAIR / FLOOR sign by the door.",
+	},
+	{
+		id = "aceb_link", level = 2, x = 140, z = 30, draft = true,
+		title = "Corridor to ACEB (ground floor link)",
+		text = "The older SEB corridors on the west side lead to the ACEB ground floor. On the third floor "
+			.. "a second link joins ACEB and SEB.",
+	},
 }

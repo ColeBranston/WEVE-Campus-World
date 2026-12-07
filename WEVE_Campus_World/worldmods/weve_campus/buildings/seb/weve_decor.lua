@@ -116,6 +116,101 @@ return function(PREFIX, sounds)
 		node_box = {type = "fixed", fixed = {-0.48, -0.45, -0.5, 0.48, 0.45, -0.46}},
 	})
 
+	-- room doors (walkthrough videos: plain wood leaves with a narrow vision panel on every room off the corridors).
+	-- Two nodes per leaf, bottom and top; right-click either half to open or close the whole leaf.
+	local DOOR_SWAP = {}
+	for _, part in ipairs({"b", "t"}) do
+		DOOR_SWAP[n("door_room_" .. part)] = n("door_room_" .. part .. "_open")
+		DOOR_SWAP[n("door_room_" .. part .. "_open")] = n("door_room_" .. part)
+	end
+	local function toggle_room_door(pos)
+		local node = core.get_node(pos)
+		local other = node.name:find("_b") and {x = pos.x, y = pos.y + 1, z = pos.z} or {x = pos.x, y = pos.y - 1, z = pos.z}
+		for _, p in ipairs({pos, other}) do
+			local nd = core.get_node(p)
+			if DOOR_SWAP[nd.name] then core.swap_node(p, {name = DOOR_SWAP[nd.name], param2 = nd.param2}) end
+		end
+	end
+	for _, part in ipairs({"b", "t"}) do
+		for _, open in ipairs({false, true}) do
+			local t = T("door_room_" .. part)
+			reg("door_room_" .. part .. (open and "_open" or ""), {
+				description = "Room Door", sounds = sounds.wood,
+				tiles = {T("wood"), T("wood"), T("wood"), T("wood"), t, t .. "^[transformFX"},
+				walkable = not open, drop = n("door_room_b"),
+				groups = {choppy = 2, oddly_breakable_by_hand = 2, not_in_creative_inventory = (part == "t" or open) and 1 or 0},
+				node_box = {type = "fixed", fixed = open and {-0.5, -0.5, -0.5, -0.38, 0.5, 0.5} or {-0.5, -0.5, -0.06, 0.5, 0.5, 0.06}},
+				on_rightclick = function(pos) toggle_room_door(pos) end,
+			})
+		end
+	end
+
+	-- staff rooms and offices: desk with a PC (single monitor, keyboard, mouse), tower beside it, office chair,
+	-- a filing cabinet in a corner and one painting. Desk and tower have their backs on -Z and face +Z.
+	reg("office_desk", {
+		description = "Office Desk with Computer", sounds = sounds.wood,
+		tiles = {T("wood"), T("wood"), T("wood"), T("wood"), T("wood"), T("wood")},
+		node_box = {type = "fixed", fixed = {
+			{-0.5, 0.42, -0.5, 0.5, 0.5, 0.5},                    -- top, flush with the node so the screen sits on it
+			{-0.48, -0.5, -0.46, -0.42, 0.42, 0.46}, {0.42, -0.5, -0.46, 0.48, 0.42, 0.46},
+			{-0.42, -0.1, -0.46, 0.42, 0.42, -0.42},              -- back panel
+		}},
+	})
+	reg("office_screen", {
+		description = "Computer Monitor, Keyboard and Mouse", walkable = false,
+		tiles = {T("pc_dark"), T("pc_dark"), T("pc_dark"), T("pc_dark"), T("monitor"), T("pc_dark")},
+		groups = {cracky = 3, oddly_breakable_by_hand = 2, not_in_creative_inventory = 1},
+		-- stands on the desk, in the node above it
+		node_box = {type = "fixed", fixed = {
+			{-0.3, -0.22, -0.32, 0.3, 0.2, -0.27},                -- screen
+			{-0.04, -0.5, -0.3, 0.04, -0.22, -0.26},              -- stand
+			{-0.14, -0.5, -0.4, 0.14, -0.48, -0.2},               -- foot
+			{-0.28, -0.5, -0.05, 0.22, -0.47, 0.13},              -- keyboard
+			{0.3, -0.5, 0.0, 0.36, -0.47, 0.09},                  -- mouse
+		}},
+	})
+	reg("pc_tower", {
+		description = "Computer Tower",
+		tiles = {T("pc_dark"), T("pc_dark"), T("pc_dark"), T("pc_dark"), T("pc_front"), T("pc_dark")},
+		node_box = {type = "fixed", fixed = {-0.15, -0.5, -0.3, 0.15, 0.1, 0.25}},
+	})
+	reg("office_chair", {
+		description = "Office Chair", tiles = {T("chair"), T("metal"), T("chair")},
+		node_box = {type = "fixed", fixed = {
+			{-0.25, -0.05, -0.25, 0.25, 0.03, 0.25},              -- seat
+			{-0.23, 0.03, 0.2, 0.23, 0.5, 0.26},                  -- back (+Z side: the chair faces -Z, the desk)
+			{-0.03, -0.45, -0.03, 0.03, -0.05, 0.03},
+			{-0.22, -0.5, -0.03, 0.22, -0.45, 0.03}, {-0.03, -0.5, -0.22, 0.03, -0.45, 0.22},
+		}},
+	})
+	reg("cabinet", {
+		description = "Filing Cabinet",
+		tiles = {T("cabinet_side"), T("cabinet_side"), T("cabinet_side"), T("cabinet_side"), T("cabinet"), T("cabinet_side")},
+		node_box = {type = "fixed", fixed = {-0.4, -0.5, -0.5, 0.4, 0.45, 0.2}},
+	})
+	for i = 1, 4 do
+		reg("painting_" .. i, {
+			description = "Painting", walkable = false, sunlight_propagates = true, sounds = sounds.wood,
+			tiles = {T("wood"), T("wood"), T("wood"), T("wood"), T("painting_" .. i), T("wood")},
+			node_box = {type = "fixed", fixed = {-0.4, -0.3, -0.5, 0.4, 0.3, -0.45}},
+		})
+	end
+
+	-- snack and drink vending machines (generic, no brands): two nodes tall, back against a corridor wall
+	reg("vending_b", {
+		description = "Vending Machine",
+		tiles = {T("vending_side"), T("vending_side"), T("vending_side"), T("vending_side"), T("vending_b"), T("vending_side")},
+		node_box = {type = "fixed", fixed = {-0.48, -0.5, -0.5, 0.48, 0.5, 0.3}},
+		light_source = 4,
+	})
+	reg("vending_t", {
+		description = "Vending Machine", drop = "",
+		groups = {cracky = 3, oddly_breakable_by_hand = 2, not_in_creative_inventory = 1},
+		tiles = {T("vending_side"), T("vending_side"), T("vending_side"), T("vending_side"), T("vending_t"), T("vending_side")},
+		node_box = {type = "fixed", fixed = {-0.48, -0.5, -0.5, 0.48, 0.45, 0.3}},
+		light_source = 6,
+	})
+
 	-- stairwell signs: black tactile plate beside each stair door, "STAIR A / FLOOR 2" (video 11:01, 15:50).
 	-- One node per stair and floor; the texture is the stair half and the floor half combined.
 	local stair_sign = {}
@@ -147,7 +242,9 @@ return function(PREFIX, sounds)
 	DEC.sign_id = sign_id
 
 	local NAMES = {"light_strip", "light_strip_run", "light_panel", "counter", "stool", "board_1", "board_2", "board_3",
-	               "fountain", "bins", "locker", "toilet_stall", "stall_top", "sink", "mirror"}
+	               "fountain", "bins", "locker", "toilet_stall", "stall_top", "sink", "mirror",
+	               "door_room_b", "door_room_t", "office_desk", "office_screen", "pc_tower", "office_chair", "cabinet",
+	               "painting_1", "painting_2", "painting_3", "painting_4", "vending_b", "vending_t"}
 	function DEC.cids(C)
 		C.decor = {}
 		for _, k in ipairs(NAMES) do C.decor[k] = core.get_content_id(n(k)) end
@@ -466,6 +563,250 @@ return function(PREFIX, sounds)
 							setc(mid[1], base + 4, mid[2], cid, face); placed = true
 						end
 						if placed then bump("stair_sign") end
+					end
+				end
+			end
+		end
+
+		-- 6. washroom door signs that float in a room with no wall behind them: turn them to the wall they are on
+		for _, f in ipairs(o.D.furniture or {}) do
+			local lv, sx, sz, kind = f[1], f[2], f[3], f[4]
+			if kind:sub(1, 5) == "sign_" and o.built(lv) then
+				local base = o.level_base(lv)
+				local y = base + 3
+				local cid = getc(sx, y, sz)
+				if cid ~= C.air then
+					local function solid_at(dx, dz) return getc(sx + dx, y, sz + dz) ~= C.air and cell(lv, sx + dx, sz + dz) ~= "." end
+					local fd = P2DIR[(f[5] or 0) % 4]
+					if not solid_at(-fd[1], -fd[2]) then
+						local fixed = false
+						for p = 0, 3 do
+							local d = P2DIR[p]
+							if not fixed and solid_at(-d[1], -d[2]) and getc(sx + d[1], y, sz + d[2]) == C.air then
+								setc(sx, y, sz, cid, p); fixed = true
+							end
+						end
+						if not fixed then setc(sx, y, sz, C.air, 0) end
+						bump(fixed and "sign_turned" or "sign_removed")
+					end
+				end
+			end
+		end
+
+		-- 7. room doors: a wood leaf in every 1-3 cell gap of a one-cell partition that has a room on one side
+		local stair_cells = {}
+		for _, st in ipairs(o.D.stairs or {}) do
+			for cz = st.z0 - 1, st.z1 + 1 do for cx = st.x0 - 1, st.x1 + 1 do stair_cells[cx .. ":" .. cz] = true end end
+			for _, d in ipairs(st.door or {}) do stair_cells[d[1] .. ":" .. d[2]] = true end
+		end
+		for _, e in ipairs(o.D.elevators or {}) do
+			for cz = e.z0 - 2, e.z1 + 2 do for cx = e.x0 - 2, e.x1 + 2 do stair_cells[cx .. ":" .. cz] = true end end
+		end
+		local function wall(lv, cx, cz) return cell(lv, cx, cz) == "#" end
+		local function floor(lv, cx, cz) return cell(lv, cx, cz) == "." end
+		local ROOM_MAX = 700
+		-- the floor reached from (sx, sz) without crossing the barrier cells; nil if it is bigger than a room
+		local function region(lv, sx, sz, barrier)
+			local seen, list, stack = {[sx .. ":" .. sz] = true}, {}, {{sx, sz}}
+			while #stack > 0 do
+				local c = table.remove(stack)
+				list[#list + 1] = c
+				if #list > ROOM_MAX then return nil end
+				for _, d in ipairs(DIRS) do
+					local nx, nz = c[1] + d[1], c[2] + d[2]
+					local k = nx .. ":" .. nz
+					if not seen[k] and not barrier[k] and floor(lv, nx, nz) then seen[k] = true; stack[#stack + 1] = {nx, nz} end
+				end
+			end
+			return list, seen
+		end
+		local rooms = {}
+		for lv = 1, o.NL do
+			if o.built(lv) then
+				local base = o.level_base(lv)
+				local doorcell = {}
+				for cz = 1, o.D.depth - 2 do
+					for cx = 1, o.D.width - 2 do
+						-- axis a: the partition runs along a (ax, az); the gap is w cells long starting here
+						for _, ax in ipairs({{1, 0}, {0, 1}}) do
+							local px, pz = ax[2], ax[1]   -- across the partition
+							for w = 1, 3 do
+								local ok = wall(lv, cx - ax[1], cz - ax[2]) and wall(lv, cx - 2 * ax[1], cz - 2 * ax[2])
+									and wall(lv, cx + w * ax[1], cz + w * ax[2]) and wall(lv, cx + (w + 1) * ax[1], cz + (w + 1) * ax[2])
+								for k = 0, w - 1 do
+									local gx, gz = cx + k * ax[1], cz + k * ax[2]
+									ok = ok and floor(lv, gx, gz) and floor(lv, gx + px, gz + pz) and floor(lv, gx - px, gz - pz)
+										and not doorcell[gx .. ":" .. gz] and not stair_cells[gx .. ":" .. gz]
+										and getc(gx, base + 1, gz) == C.air and getc(gx, base + 2, gz) == C.air
+										and o.floors[getc(gx, base, gz)] ~= nil
+									-- a one-cell partition: the wall cells beside the gap have floor on both sides
+								end
+								ok = ok and floor(lv, cx - ax[1] + px, cz - ax[2] + pz) and floor(lv, cx - ax[1] - px, cz - ax[2] - pz)
+								if ok then
+									local barrier = {}
+									for k = 0, w - 1 do barrier[(cx + k * ax[1]) .. ":" .. (cz + k * ax[2])] = true end
+									local ra, sa = region(lv, cx + px, cz + pz, barrier)
+									local rb, sb = region(lv, cx - px, cz - pz, barrier)
+									-- a room on at least one side, and the two sides really are separated by this gap
+									if (ra or rb) and not (ra and sa[(cx - px) .. ":" .. (cz - pz)]) and not (rb and sb[(cx + px) .. ":" .. (cz + pz)]) then
+										local face = p2(px, pz)
+										for k = 0, w - 1 do
+											local gx, gz = cx + k * ax[1], cz + k * ax[2]
+											doorcell[gx .. ":" .. gz] = true
+											setc(gx, base + 1, gz, X.door_room_b, face)
+											setc(gx, base + 2, gz, X.door_room_t, face)
+											-- close the wall over the leaf, copying the partition beside it
+											for h = 3, o.STOREY - 2 do
+												local wc = getc(cx - ax[1], base + h, cz - ax[2])
+												if getc(gx, base + h, gz) == C.air and wc ~= C.air then setc(gx, base + h, gz, wc, 0) end
+											end
+										end
+										bump("room_door")
+										local small = (ra and rb) and ((#ra < #rb) and {ra, cx + px, cz + pz} or {rb, cx - px, cz - pz})
+											or (ra and {ra, cx + px, cz + pz} or {rb, cx - px, cz - pz})
+										rooms[#rooms + 1] = {lv = lv, cells = small[1], door = {cx, cz, w, ax}}
+										break
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+
+		-- 8. staff rooms and offices: a small room with no seats, no washroom fittings and one door gets a desk with
+		-- a PC, a tower, a chair, a corner cabinet and one painting
+		local claimed = {}
+		local PAINT = 0
+		for _, r in ipairs(rooms) do
+			local lv, list = r.lv, r.cells
+			local base = o.level_base(lv)
+			local ok = #list >= 9 and #list <= 120
+			local inroom = {}
+			for _, c in ipairs(list) do
+				local k = c[1] .. ":" .. c[2]
+				inroom[k] = true
+				if claimed[lv .. ":" .. k] or seats[key(lv, c[1], c[2])] then ok = false end
+				for h = 1, 2 do
+					local v = getc(c[1], base + h, c[2])
+					if v == X.toilet_stall or v == X.sink or v == X.door_room_b then ok = false end
+				end
+			end
+			if ok then
+				local kit = {[X.locker] = true, [X.board_1] = true, [X.board_2] = true, [X.board_3] = true,
+					[X.fountain] = true, [X.bins] = true}
+				for _, c in ipairs(list) do
+					claimed[lv .. ":" .. c[1] .. ":" .. c[2]] = true
+					for h = 1, 2 do
+						if kit[getc(c[1], base + h, c[2])] then setc(c[1], base + h, c[2], C.air, 0) end
+					end
+				end
+				local dx0, dz0 = r.door[1], r.door[2]
+				local function far_from_door(cx, cz) return math.abs(cx - dx0) + math.abs(cz - dz0) >= 3 end
+				local function open(cx, cz) return inroom[cx .. ":" .. cz] and getc(cx, base + 1, cz) == C.air end
+				-- wall-backed cells: d is the direction to the wall
+				local backed = {}
+				for _, c in ipairs(list) do
+					for di, d in ipairs(DIRS) do
+						if wall(lv, c[1] + d[1], c[2] + d[2]) and getc(c[1] + d[1], base + 2, c[2] + d[2]) ~= C.air
+								and far_from_door(c[1], c[2]) then
+							backed[#backed + 1] = {c[1], c[2], d}
+						end
+					end
+				end
+				table.sort(backed, function(a, b) return a[1] * 1000 + a[2] < b[1] * 1000 + b[2] end)
+				local desk
+				for _, b in ipairs(backed) do
+					local d = b[3]
+					local fx, fz = b[1] - d[1], b[2] - d[2]           -- in front of the desk
+					local sx, sz = b[1] + d[2], b[2] + d[1]           -- beside it, along the wall
+					if not desk and open(b[1], b[2]) and open(fx, fz) and open(sx, sz)
+							and wall(lv, sx + d[1], sz + d[2]) then
+						local face = p2(-d[1], -d[2])
+						setc(b[1], base + 1, b[2], X.office_desk, face)
+						setc(b[1], base + 2, b[2], X.office_screen, face)
+						setc(sx, base + 1, sz, X.pc_tower, face)
+						setc(fx, base + 1, fz, X.office_chair, face)
+						desk = {b[1], b[2], d}
+					end
+				end
+				-- cabinet in a corner: two walls meeting at the cell
+				local cab
+				for _, c in ipairs(list) do
+					if not cab and open(c[1], c[2]) and far_from_door(c[1], c[2])
+							and not (desk and math.abs(c[1] - desk[1]) + math.abs(c[2] - desk[2]) <= 2) then
+						for i = 1, 4 do
+							local a, b2 = DIRS[i], DIRS[({3, 4, 2, 1})[i]]
+							if not cab and wall(lv, c[1] + a[1], c[2] + a[2]) and wall(lv, c[1] + b2[1], c[2] + b2[2]) then
+								setc(c[1], base + 1, c[2], X.cabinet, p2(-a[1], -a[2])); cab = c
+							end
+						end
+					end
+				end
+				-- one painting at eye level on a wall, away from the desk and the door
+				local painted = false
+				for _, b in ipairs(backed) do
+					local d = b[3]
+					if not painted and getc(b[1], base + 2, b[2]) == C.air
+							and not (desk and b[1] == desk[1] and b[2] == desk[2])
+							and not (cab and b[1] == cab[1] and b[2] == cab[2])
+							and not (desk and d[1] == desk[3][1] and d[2] == desk[3][2]) then
+						PAINT = PAINT % 4 + 1
+						setc(b[1], base + 2, b[2], X["painting_" .. PAINT], p2(-d[1], -d[2]))
+						painted = true
+					end
+				end
+				if desk then bump("staff_room") end
+			end
+		end
+
+		-- 9. vending machines: two per floor, back to a straight corridor wall with a clear aisle in front,
+		-- outside rooms and away from doors, as far apart as possible
+		for lv = 1, o.NL do
+			if o.built(lv) then
+				local base = o.level_base(lv)
+				local cand = {}
+				for cz = 2, o.D.depth - 3 do
+					for cx = 2, o.D.width - 3 do
+						if free(lv, cx, cz) and not claimed[lv .. ":" .. cx .. ":" .. cz] and not used[key(lv, cx, cz)]
+								and not near_seats(lv, cx, cz) and not near_door(lv, cx, cz, 3) then
+							for _, d in ipairs(DIRS) do
+								local px, pz = d[2], d[1]
+								local wx, wz = cx + d[1], cz + d[2]
+								if wall(lv, wx, wz) and wall(lv, wx + px, wz + pz) and wall(lv, wx - px, wz - pz)
+										and getc(wx, base + 1, wz) ~= C.air and getc(wx, base + 2, wz) ~= C.air
+										and free(lv, cx + px, cz + pz) and free(lv, cx - px, cz - pz)
+										and free(lv, cx - d[1], cz - d[2]) and free(lv, cx - 2 * d[1], cz - 2 * d[2])
+										and free(lv, cx - 3 * d[1], cz - 3 * d[2]) then
+									local doorish = false
+									for dz = -2, 2 do for dx = -2, 2 do
+										local v = getc(cx + dx, base + 1, cz + dz)
+										if v == X.door_room_b or v == X.door_room_b_open then doorish = true end
+									end end
+									if not doorish then cand[#cand + 1] = {cx, cz, d} end
+									break
+								end
+							end
+						end
+					end
+				end
+				if #cand > 0 then
+					-- the first pick, then the candidate farthest from it
+					local a = cand[math.floor(#cand / 3) + 1]
+					local b, bd = nil, -1
+					for _, c in ipairs(cand) do
+						local dd = (c[1] - a[1]) ^ 2 + (c[2] - a[2]) ^ 2
+						if dd > bd then b, bd = c, dd end
+					end
+					for _, v in ipairs({a, b}) do
+						if v and getc(v[1], base + 1, v[2]) == C.air then
+							local face = p2(-v[3][1], -v[3][2])
+							setc(v[1], base + 1, v[2], X.vending_b, face)
+							setc(v[1], base + 2, v[2], X.vending_t, face)
+							used[key(lv, v[1], v[2])] = true
+							bump("vending")
+						end
 					end
 				end
 			end
