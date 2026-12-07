@@ -58,9 +58,9 @@ return {
 		text = "Study counters with stools along the second-floor windows.",
 	},
 	{
-		id = "washroom_second", level = 3, x = 85, z = 23, draft = true,
+		id = "washroom_second", level = 3, x = 77, z = 22, draft = true,
 		title = "Washrooms, second floor",
-		text = "Men's and women's washrooms near the elevators on the second floor.",
+		text = "Men's and women's washrooms off this corridor, near the elevators on the second floor.",
 	},
 	{
 		id = "stair_c", level = 2, x = 79, z = 36, draft = true,
