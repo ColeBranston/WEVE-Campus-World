@@ -113,7 +113,7 @@ end)
 
 -- Builds locate/outside for a building. o: title, D (plan data), cell(lv, cx, cz) (" " = not built),
 -- storey, get_origin(), go (chat command for its points of interest), pois() -> {id = {node, level}},
--- poi_title(id) -> title or nil.
+-- poi_title(id) -> title or nil, title_at(lv, cx, cz) -> another name for that part of the building, or nil.
 function weve.make_locator(o)
 	local function plan(pos)
 		local org = o.get_origin()
@@ -126,7 +126,9 @@ function weve.make_locator(o)
 	local function locate(pos)
 		local cx, cz, _, lv = plan(pos)
 		if not cx or lv < 1 or lv > #o.D.levels or o.cell(lv, cx, cz) == " " then return end
-		local text = o.title .. "  |  " .. o.D.levels[lv].name
+		-- a building can name part of itself differently (SEB: the Claudette MacKay-Lassonde Pavilion, which
+		-- the TA.235 bridge from TEB walks straight into)
+		local text = ((o.title_at and o.title_at(lv, cx, cz)) or o.title) .. "  |  " .. o.D.levels[lv].name
 		local best, bd
 		for id, pp in pairs(o.pois and o.pois() or {}) do
 			if pp.level == lv then
