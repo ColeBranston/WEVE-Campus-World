@@ -1,0 +1,42 @@
+stand cells 135940 reached 107681 indoor unreached 749 components 257
+42 aceb (-14, -9) (7, 8) (-19, -13) weve_campus:aceb_roof
+29 seb (280, 280) (7, 7) (-92, -64) weve_campus:seb_roof
+22 seb (140, 142) (13, 13) (-67, -60) weve_campus:seb_floor_vinyl
+18 seb (294, 294) (7, 7) (-44, -27) weve_campus:seb_roof
+17 seb (234, 237) (7, 7) (-82, -78) weve_campus:seb_floor
+16 seb (197, 199) (13, 13) (-83, -78) weve_campus:seb_floor
+13 seb (239, 251) (7, 7) (-48, -48) weve_campus:seb_roof
+11 seb (229, 232) (7, 7) (-82, -80) weve_campus:seb_floor
+11 seb (283, 283) (3, 3) (-115, -105) weve_campus:seb_locker
+10 seb (132, 135) (7, 7) (-66, -64) weve_campus:seb_floor_vinyl
+9 seb (173, 175) (13, 13) (-61, -58) weve_campus:seb_floor
+9 seb (256, 260) (7, 7) (-83, -82) weve_campus:seb_floor
+8 seb (293, 293) (3, 3) (-32, -25) weve_campus:seb_locker
+8 seb (157, 157) (3, 3) (-80, -73) weve_campus:seb_locker
+8 seb (243, 243) (15, 15) (-32, -25) weve_campus:seb_locker
+8 seb (243, 243) (9, 9) (-34, -27) weve_campus:seb_locker
+8 seb (255, 255) (3, 3) (-34, -27) weve_campus:seb_locker
+8 seb (274, 274) (15, 15) (-34, -27) weve_campus:seb_locker
+6 seb (150, 155) (15, 15) (-34, -34) weve_campus:seb_locker
+6 seb (186, 191) (9, 9) (-58, -58) weve_campus:seb_locker
+6 seb (270, 275) (3, 3) (-95, -95) weve_campus:seb_locker
+6 seb (246, 251) (3, 3) (-132, -132) weve_campus:seb_locker
+6 seb (168, 173) (9, 9) (-75, -75) weve_campus:seb_locker
+6 seb (168, 173) (3, 3) (-75, -75) weve_campus:seb_locker
+6 seb (150, 155) (3, 3) (-119, -119) weve_campus:seb_locker
+--- floor-level components (below is floor/stair) ---
+14 components, 108 cells
+22 (140, 142) 13 (-67, -60) seb_floor_vinyl
+17 (234, 237) 7 (-82, -78) seb_floor
+16 (197, 199) 13 (-83, -78) seb_floor
+11 (229, 232) 7 (-82, -80) seb_floor
+10 (132, 135) 7 (-66, -64) seb_floor_vinyl
+9 (173, 175) 13 (-61, -58) seb_floor
+9 (256, 260) 7 (-83, -82) seb_floor
+4 (16, 17) 7 (-146, -145) teb_floor_vct
+3 (279, 281) 7 (-58, -58) seb_floor
+3 (276, 276) 13 (-47, -45) seb_floor
+1 (254, 254) 1 (-66, -66) seb_floor
+1 (177, 177) 7 (-61, -61) seb_floor
+1 (151, 151) 7 (-82, -82) seb_floor
+1 (276, 276) 13 (-42, -42) seb_floor
