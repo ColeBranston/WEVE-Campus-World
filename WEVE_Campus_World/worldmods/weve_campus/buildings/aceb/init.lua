@@ -227,7 +227,7 @@ local function in_rect(r, cx, cz) return cx >= r[1] and cx <= r[3] and cz >= r[2
 local function get_origin() return core.deserialize(storage:get_string("origin")) end
 -- build revision: a world whose ACEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough floor finishes and stair treads)
-local BUILD_REV = "10"
+local BUILD_REV = "11"
 local POIS = dofile(MP .. "/weve_poi.lua")({
 	id = "aceb", title = "Amit Chakma Engineering Building", MOD = MOD, PREFIX = PREFIX, MP = MP, D = D,
 	cell = cell, level_base = level_base, storage = storage, get_origin = get_origin, sounds = metal_sounds,

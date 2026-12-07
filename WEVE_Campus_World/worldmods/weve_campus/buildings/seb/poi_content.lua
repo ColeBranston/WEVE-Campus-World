@@ -10,7 +10,7 @@
 -- image: optional texture file name from this mod's textures folder.
 -- draft = true marks placeholder content written by the project team (assumption A-04).
 --
--- ALL CONTENT BELOW IS DRAFT. The rooms are the largest teaching spaces on the Facilities plans, and the
+-- Entries marked draft are placeholder content; entries with reviewed = "<who, when>" have been reviewed. The rooms are the largest teaching spaces on the Facilities plans, and the
 -- seat counts are the desks in the model. Room numbers are to be confirmed against the SEB walkthrough
 -- (WEVE-6) and the room-number signs (WEVE-9) before release.
 return {
@@ -56,25 +56,25 @@ return {
 			.. "number to be confirmed (WEVE-9).]",
 	},
 	{
-		id = "pavilion", level = 2, x = 175, z = 134, draft = true,
+		id = "pavilion", level = 2, x = 175, z = 134, reviewed = "Cole Branston, 6 Dec 2026",
 		title = "Claudette MacKay-Lassonde Pavilion",
 		text = "The Pavilion block on the south-west side of SEB: dark plank floors and open study space. "
 			.. "The second-floor bridge (TA.235) leads from here to TEB.\n\n[Placeholder text - to be replaced "
 			.. "with approved content.]",
 	},
 	{
-		id = "washroom_ground", level = 2, x = 195, z = 129, draft = true,
+		id = "washroom_ground", level = 2, x = 195, z = 129, reviewed = "Cole Branston, 6 Dec 2026",
 		title = "Washrooms, ground floor (Pavilion side)",
 		text = "Men's and women's washrooms off the ground-floor corridor near the Pavilion.",
 	},
 	{
-		id = "stair_st3", level = 2, x = 193, z = 59, draft = true,
+		id = "stair_st3", level = 2, x = 193, z = 59, reviewed = "Cole Branston, 6 Dec 2026",
 		title = "Stair ST.3 (beside elevator EL.1)",
 		text = "The main SEB stair, next to elevator EL.1. It serves the ground to third floors; each landing "
 			.. "has a STAIR / FLOOR sign by the door.",
 	},
 	{
-		id = "aceb_link", level = 2, x = 148, z = 23, draft = true,
+		id = "aceb_link", level = 2, x = 148, z = 23, reviewed = "Cole Branston, 6 Dec 2026",
 		title = "Corridor to ACEB (ground floor link)",
 		text = "The older SEB corridors on the west side lead to the ACEB ground floor. On the third floor "
 			.. "a second link joins ACEB and SEB.",
