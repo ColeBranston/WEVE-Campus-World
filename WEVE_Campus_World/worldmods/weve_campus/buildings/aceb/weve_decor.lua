@@ -325,6 +325,7 @@ return function(PREFIX, sounds)
 			return false
 		end
 
+		local placed_signs = {}
 		-- 0. room-number signs beside the doors (WEVE-9): at eye level on the corridor wall, before any other fitting
 		for _, r in ipairs(o.D.room_signs or {}) do
 			local lv, x, z, label, wx, wz = r[1], r[2], r[3], r[4], r[5], r[6]
@@ -334,6 +335,7 @@ return function(PREFIX, sounds)
 				if getc(x, base + 2, z) == C.air and getc(x + wx, base + 2, z + wz) ~= C.air then
 					setc(x, base + 2, z, cid, p2(-wx, -wz))
 					used[key(lv, x, z)] = true
+					placed_signs[#placed_signs + 1] = {x, base + 2, z, wx, wz, cid}
 					bump("room_sign")
 				end
 			end
@@ -869,6 +871,20 @@ return function(PREFIX, sounds)
 							bump("vending")
 						end
 					end
+				end
+			end
+		end
+		-- 10. room signs stay on the wall: once every fitting is in, take down any sign that has lost the wall
+		-- behind it or that has something (a door leaf, another sign) hanging in front of it
+		for _, s in ipairs(placed_signs) do
+			local x, y, z, wx, wz, cid = s[1], s[2], s[3], s[4], s[5], s[6]
+			if getc(x, y, z) == cid then
+				local back, front = getc(x + wx, y, z + wz), getc(x - wx, y, z - wz)
+				local backed = back ~= C.air and back ~= X.door_room_t and back ~= X.door_room_b
+				if not backed or front ~= C.air then
+					setc(x, y, z, C.air, 0)
+					count.room_sign = (count.room_sign or 1) - 1
+					bump("room_sign_removed")
 				end
 			end
 		end

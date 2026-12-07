@@ -297,7 +297,7 @@ local placed_cache = core.deserialize(storage:get_string("pois")) or {}
 local origin_cache = core.deserialize(storage:get_string("origin"))
 -- build revision: a world whose TEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough floor finishes and stair treads)
-local BUILD_REV = "10"
+local BUILD_REV = "11"
 local esc = core.formspec_escape
 
 local POI_FORM = MOD .. ":poi"

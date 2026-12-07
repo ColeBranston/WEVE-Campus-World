@@ -19,7 +19,7 @@ local default_mod = core.get_modpath("default") ~= nil
 local STOREY = 6
 -- build revision: a world whose SEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough finishes and main entrance)
-local BUILD_REV = "10"
+local BUILD_REV = "11"
 local MARGIN = 12
 local NL = #D.levels
 
