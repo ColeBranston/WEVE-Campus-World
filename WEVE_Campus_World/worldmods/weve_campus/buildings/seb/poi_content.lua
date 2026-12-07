@@ -74,7 +74,7 @@ return {
 			.. "has a STAIR / FLOOR sign by the door.",
 	},
 	{
-		id = "aceb_link", level = 2, x = 140, z = 30, draft = true,
+		id = "aceb_link", level = 2, x = 148, z = 23, draft = true,
 		title = "Corridor to ACEB (ground floor link)",
 		text = "The older SEB corridors on the west side lead to the ACEB ground floor. On the third floor "
 			.. "a second link joins ACEB and SEB.",

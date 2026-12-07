@@ -672,44 +672,63 @@ return function(PREFIX, sounds)
 						-- axis a: the partition runs along a (ax, az); the gap is w cells long starting here
 						for _, ax in ipairs({{1, 0}, {0, 1}}) do
 							local px, pz = ax[2], ax[1]   -- across the partition
+							-- partitions one or two cells thick (th); the leaf hangs in the first row of the gap
+							local done_here = false
+							for th = 1, 2 do
 							for w = 1, 3 do
-								local ok = wall(lv, cx - ax[1], cz - ax[2]) and wall(lv, cx - 2 * ax[1], cz - 2 * ax[2])
-									and wall(lv, cx + w * ax[1], cz + w * ax[2]) and wall(lv, cx + (w + 1) * ax[1], cz + (w + 1) * ax[2])
-								for k = 0, w - 1 do
-									local gx, gz = cx + k * ax[1], cz + k * ax[2]
-									ok = ok and floor(lv, gx, gz) and floor(lv, gx + px, gz + pz) and floor(lv, gx - px, gz - pz)
-										and not doorcell[gx .. ":" .. gz] and not stair_cells[gx .. ":" .. gz]
-										and getc(gx, base + 1, gz) == C.air and getc(gx, base + 2, gz) == C.air
-										and o.floors[getc(gx, base, gz)] ~= nil
-									-- a one-cell partition: the wall cells beside the gap have floor on both sides
-								end
-								ok = ok and floor(lv, cx - ax[1] + px, cz - ax[2] + pz) and floor(lv, cx - ax[1] - px, cz - ax[2] - pz)
-								if ok then
-									local barrier = {}
-									for k = 0, w - 1 do barrier[(cx + k * ax[1]) .. ":" .. (cz + k * ax[2])] = true end
-									local ra, sa = region(lv, cx + px, cz + pz, barrier)
-									local rb, sb = region(lv, cx - px, cz - pz, barrier)
-									-- a room on at least one side, and the two sides really are separated by this gap
-									if (ra or rb) and not (ra and sa[(cx - px) .. ":" .. (cz - pz)]) and not (rb and sb[(cx + px) .. ":" .. (cz + pz)]) then
-										local face = p2(px, pz)
-										for k = 0, w - 1 do
-											local gx, gz = cx + k * ax[1], cz + k * ax[2]
-											doorcell[gx .. ":" .. gz] = true
-											setc(gx, base + 1, gz, X.door_room_b, face)
-											setc(gx, base + 2, gz, X.door_room_t, face)
-											-- close the wall over the leaf, copying the partition beside it
-											for h = 3, o.STOREY - 2 do
-												local wc = getc(cx - ax[1], base + h, cz - ax[2])
-												if getc(gx, base + h, gz) == C.air and wc ~= C.air then setc(gx, base + h, gz, wc, 0) end
-											end
-										end
-										bump("room_door")
-										local small = (ra and rb) and ((#ra < #rb) and {ra, cx + px, cz + pz} or {rb, cx - px, cz - pz})
-											or (ra and {ra, cx + px, cz + pz} or {rb, cx - px, cz - pz})
-										rooms[#rooms + 1] = {lv = lv, cells = small[1], door = {cx, cz, w, ax}}
-										break
+								if done_here then break end
+								local ok = true
+								for r = 0, th - 1 do
+									local rx, rz = cx + r * px, cz + r * pz
+									ok = ok and wall(lv, rx - ax[1], rz - ax[2]) and wall(lv, rx - 2 * ax[1], rz - 2 * ax[2])
+										and wall(lv, rx + w * ax[1], rz + w * ax[2]) and wall(lv, rx + (w + 1) * ax[1], rz + (w + 1) * ax[2])
+									for k = 0, w - 1 do
+										local gx, gz = rx + k * ax[1], rz + k * ax[2]
+										ok = ok and floor(lv, gx, gz) and not doorcell[gx .. ":" .. gz] and not stair_cells[gx .. ":" .. gz]
+											and getc(gx, base + 1, gz) == C.air and getc(gx, base + 2, gz) == C.air
+											and o.floors[getc(gx, base, gz)] ~= nil
 									end
 								end
+								-- open floor on both faces of the partition, beside the gap too
+								for k = -1, w - 1 do
+									local gx, gz = cx + k * ax[1], cz + k * ax[2]
+									ok = ok and floor(lv, gx + th * px, gz + th * pz) and floor(lv, gx - px, gz - pz)
+								end
+								if ok then
+									local barrier = {}
+									for r = 0, th - 1 do
+										for k = 0, w - 1 do barrier[(cx + k * ax[1] + r * px) .. ":" .. (cz + k * ax[2] + r * pz)] = true end
+									end
+									local ax_, az_ = cx + th * px, cz + th * pz
+									local bx_, bz_ = cx - px, cz - pz
+									local ra, sa = region(lv, ax_, az_, barrier)
+									local rb, sb = region(lv, bx_, bz_, barrier)
+									-- a room on at least one side, and the two sides really are separated by this gap
+									if (ra or rb) and not (ra and sa[bx_ .. ":" .. bz_]) and not (rb and sb[ax_ .. ":" .. az_]) then
+										local face = p2(px, pz)
+										for r = 0, th - 1 do
+											for k = 0, w - 1 do
+												local gx, gz = cx + k * ax[1] + r * px, cz + k * ax[2] + r * pz
+												doorcell[gx .. ":" .. gz] = true
+												if r == 0 then
+													setc(gx, base + 1, gz, X.door_room_b, face)
+													setc(gx, base + 2, gz, X.door_room_t, face)
+												end
+												-- close the wall over the opening, copying the partition beside it
+												for h = 3, o.STOREY - 2 do
+													local wc = getc(cx - ax[1] + r * px, base + h, cz - ax[2] + r * pz)
+													if getc(gx, base + h, gz) == C.air and wc ~= C.air then setc(gx, base + h, gz, wc, 0) end
+												end
+											end
+										end
+										bump(th == 1 and "room_door" or "room_door_thick")
+										local small = (ra and rb) and ((#ra < #rb) and {ra, ax_, az_} or {rb, bx_, bz_})
+											or (ra and {ra, ax_, az_} or {rb, bx_, bz_})
+										rooms[#rooms + 1] = {lv = lv, cells = small[1], door = {cx, cz, w, ax}}
+										done_here = true
+									end
+								end
+							end
 							end
 						end
 					end
