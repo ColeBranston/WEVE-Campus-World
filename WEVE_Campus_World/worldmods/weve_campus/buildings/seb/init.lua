@@ -262,6 +262,7 @@ local function covers(o, x, z) return FOOT[(o.z - z) * 4096 + (x - o.x)] == true
 -- Points of interest (WEVE-112) and the "you are here" HUD (WEVE-111)
 ----------------------------------------------------------------------------
 local function get_origin() return core.deserialize(storage:get_string("origin")) end
+local zone_at   -- defined with the finishes below; the HUD uses it to name the Pavilion
 local POIS = dofile(MP .. "/weve_poi.lua")({
 	id = "seb", title = "Spencer Engineering Building", MOD = MOD, PREFIX = PREFIX, MP = MP, D = D,
 	cell = cell, level_base = level_base, storage = storage, get_origin = get_origin, sounds = metal_sounds,
@@ -269,6 +270,10 @@ local POIS = dofile(MP .. "/weve_poi.lua")({
 local hud_locate, hud_outside = weve.make_locator({
 	title = "Spencer Engineering Building", D = D, cell = cell, storey = STOREY, go = "seb_go", get_origin = get_origin,
 	pois = POIS.placed, poi_title = function(id) local p = POIS.get(id); return p and p.title end,
+	title_at = function(lv, cx, cz)
+		local z = zone_at and zone_at(lv, cx, cz)
+		if z and z.name == "pavilion" then return "Claudette MacKay-Lassonde Pavilion" end
+	end,
 })
 -- no chairs in hallways (WEVE-108): clear any hallway desk a world kept from an older build
 F.register_seat_cleanup(D, level_base, get_origin)
@@ -296,7 +301,7 @@ end
 local WALLISH = {S = true, W = true, D = true, C = true}
 
 -- finish zone for a plan cell (seb_finishes.lua); nil means the original Spencer terrazzo and cream walls
-local function zone_at(lv, cx, cz)
+function zone_at(lv, cx, cz)
 	for _, z in ipairs(FIN.zones) do
 		if lv >= z.lv0 and lv <= z.lv1 and cx >= z.x0 and cx <= z.x1 and cz >= z.z0 and cz <= z.z1 then return z end
 	end
