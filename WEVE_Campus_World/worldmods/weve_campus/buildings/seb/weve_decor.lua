@@ -241,6 +241,32 @@ return function(PREFIX, sounds)
 	end
 	DEC.sign_id = sign_id
 
+	-- room-number signs (WEVE-9, SEB and ACEB; TEB has its own from WEVE-3): a blue plate with the number,
+	-- the face built from character textures, hung flat on the wall behind it (the node's -Z side)
+	local room_sign = {}
+	function DEC.register_room_signs(list)
+		for _, r in ipairs(list or {}) do
+			local label = r[4]
+			local nm = "roomsign_" .. label:lower()
+			if not room_sign[nm] then
+				local parts = {"[combine:80x80:0,24=weve_roomsign.png"}
+				local x = math.floor((80 - #label * 14) / 2)
+				for i = 1, #label do
+					parts[#parts + 1] = ("%d,29=weve_ch_%s.png"):format(x, label:sub(i, i))
+					x = x + 14
+				end
+				local edge = "weve_sign_edge.png"
+				reg(nm, {
+					description = "Room " .. label .. " Sign", light_source = 3, walkable = false, sunlight_propagates = true,
+					tiles = {edge, edge, edge, edge, table.concat(parts, ":"), edge},
+					node_box = {type = "fixed", fixed = {-0.5, -0.2, -0.5, 0.5, 0.2, -0.44}},
+					groups = {cracky = 3, oddly_breakable_by_hand = 2, not_in_creative_inventory = 1},
+				})
+				room_sign[nm] = true
+			end
+		end
+	end
+
 	local NAMES = {"light_strip", "light_strip_run", "light_panel", "counter", "stool", "board_1", "board_2", "board_3",
 	               "fountain", "bins", "locker", "toilet_stall", "stall_top", "sink", "mirror",
 	               "door_room_b", "door_room_t", "office_desk", "office_screen", "pc_tower", "office_chair", "cabinet",
@@ -250,6 +276,8 @@ return function(PREFIX, sounds)
 		for _, k in ipairs(NAMES) do C.decor[k] = core.get_content_id(n(k)) end
 		C.stairsign = {}
 		for nm in pairs(stair_sign) do C.stairsign[nm] = core.get_content_id(n(nm)) end
+		C.roomsign = {}
+		for nm in pairs(room_sign) do C.roomsign[nm] = core.get_content_id(n(nm)) end
 		return C
 	end
 
@@ -295,6 +323,20 @@ return function(PREFIX, sounds)
 		local function near_door(lv, cx, cz, r)
 			for dz = -r, r do for dx = -r, r do if cell(lv, cx + dx, cz + dz) == "D" then return true end end end
 			return false
+		end
+
+		-- 0. room-number signs beside the doors (WEVE-9): at eye level on the corridor wall, before any other fitting
+		for _, r in ipairs(o.D.room_signs or {}) do
+			local lv, x, z, label, wx, wz = r[1], r[2], r[3], r[4], r[5], r[6]
+			local cid = C.roomsign and C.roomsign["roomsign_" .. label:lower()]
+			if cid and o.built(lv) then
+				local base = o.level_base(lv)
+				if getc(x, base + 2, z) == C.air and getc(x + wx, base + 2, z + wz) ~= C.air then
+					setc(x, base + 2, z, cid, p2(-wx, -wz))
+					used[key(lv, x, z)] = true
+					bump("room_sign")
+				end
+			end
 		end
 
 		for lv = 1, o.NL do

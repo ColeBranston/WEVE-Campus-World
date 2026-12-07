@@ -19,7 +19,7 @@ local default_mod = core.get_modpath("default") ~= nil
 local STOREY = 6
 -- build revision: a world whose SEB was built by an older revision rebuilds it once on the next start, so the
 -- shipped world picks up changes to the building (WEVE-110: walkthrough finishes and main entrance)
-local BUILD_REV = "7"
+local BUILD_REV = "8"
 local MARGIN = 12
 local NL = #D.levels
 
@@ -35,6 +35,11 @@ local F = dofile(MP .. "/weve_furniture.lua")(PREFIX, {
 local DEC = dofile(MP .. "/weve_decor.lua")(PREFIX, {
 	wood = default_mod and default.node_sound_wood_defaults() or nil, metal = metal_sounds})
 DEC.register_stair_signs(D.stairs, NL)
+do  -- room-number signs (WEVE-9), read from the room labels on the Facilities plans by tools/room_signs_ocr.py
+	local f = io.open(MP .. "/seb_room_signs.lua", "r")
+	if f then f:close(); D.room_signs = dofile(MP .. "/seb_room_signs.lua") end
+end
+DEC.register_room_signs(D.room_signs)
 -- every room gets a doorway, so the whole building can be walked
 do
 	local opened, filled = F.open_rooms(D)
