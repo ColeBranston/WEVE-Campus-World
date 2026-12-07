@@ -88,7 +88,12 @@ def main():
             labels = ocr_labels(page, rgb.shape)
             used = set()
             for t, px, py in labels:
-                if t[0] != str(lv - 1): continue   # misread first digit: skip rather than guess
+                # the sheet fixes the first digit (level 02 -> 1xxx). OCR reads this font's 3 as 5 (and 2 as Z/7):
+                # a first digit of 5 on a 3xxx floor is corrected; any other mismatch is skipped, not guessed
+                want = str(lv - 1)
+                if t[0] != want:
+                    if (want, t[0]) in (('3', '5'),): t = want + t[1:]
+                    else: continue
                 cx, cz = int(px / PPC) - ox, int(py / PPC) - oy
                 if not (0 <= cz < H and 0 <= cx < W): continue
                 k = lab[cz, cx]
